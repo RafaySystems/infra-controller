@@ -81,6 +81,9 @@ async fn test_error_does_not_fire_on_ready() {
     assert_eq!(error_events.len(), 0, "on_error should not fire on Ready");
 }
 
+/// Verifies that an Error-phase DPU fires both callbacks and that each receives the condition DPF
+/// changed last, which DPF records with a `True` status when an install task fails, since the
+/// callbacks have no other access to the resource.
 #[tokio::test]
 async fn test_error_and_dpu_event_both_fire() {
     let m = Arc::new(WatcherMock::new());
@@ -107,9 +110,39 @@ async fn test_error_and_dpu_event_both_fire() {
         .start()
         .unwrap();
     m.wait_for_watchers(1).await;
-    m.emit_dpu(make_dpu(TEST_NS, "d1", "dev1", "n1", DpuStatusPhase::Error));
+    let mut dpu = make_dpu(TEST_NS, "d1", "dev1", "n1", DpuStatusPhase::Error);
+    dpu.status.as_mut().unwrap().conditions = Some(
+        serde_json::from_value(serde_json::json!([
+            {
+                "type": "OSInstalled",
+                "status": "False",
+                "lastTransitionTime": "2026-01-01T00:05:00Z",
+            },
+            {
+                "type": "BFBTransferred",
+                "status": "True",
+                "reason": "FailToInstall",
+                "lastTransitionTime": "2026-01-01T00:40:00Z",
+            },
+        ]))
+        .unwrap(),
+    );
+    m.emit_dpu(dpu);
     dpu_events.wait_for(1).await;
     error_events.wait_for(1).await;
-    assert_eq!(dpu_events.get(0).unwrap().phase, DpuPhase::Error);
-    assert_eq!(error_events.get(0).unwrap().dpu_name, "d1");
+    let dpu_event = dpu_events.get(0).unwrap();
+    let error_event = error_events.get(0).unwrap();
+    assert_eq!(dpu_event.phase, DpuPhase::Error);
+    assert!(matches!(dpu_event.status_phase, DpuStatusPhase::Error));
+    assert_eq!(error_event.dpu_name, "d1");
+
+    let latest = dpu_event.latest_condition.as_ref().unwrap();
+    assert_eq!(
+        (latest.type_.as_str(), latest.status.as_str()),
+        ("BFBTransferred", "True")
+    );
+    let others = &dpu_event.other_unmet_conditions;
+    assert_eq!(others.len(), 1);
+    assert_eq!(others[0].type_, "OSInstalled");
+    assert_eq!(error_event.latest_condition, dpu_event.latest_condition);
 }

@@ -1403,6 +1403,28 @@ pub struct DpuEvent {
     pub node_name: String,
     /// Observed phase.
     pub phase: DpuPhase,
+    /// DPF's own `status.phase`, which `phase` folds into fewer values.
+    pub status_phase: DpuStatusPhase,
+    /// Labels of the DPU resource.
+    pub labels: BTreeMap<String, String>,
+    /// The entry of `status.conditions` whose status changed most recently,
+    /// whatever that status is, or `None` when DPF has set no condition. Of
+    /// entries that changed in the same second, one that is not `True` is
+    /// preferred, and DPF's order decides between the rest.
+    ///
+    /// It is the last thing DPF recorded about the DPU, not a verdict on it.
+    /// DPF sets `lastTransitionTime` from its own clock, and only when a
+    /// condition is new or its status changes, so the time can be earlier than
+    /// the condition's current reason.
+    pub latest_condition: Option<Condition>,
+    /// The other entries of `status.conditions` whose status is not `True`,
+    /// ordered by `lastTransitionTime` with the most recent first. Entries
+    /// that share a time keep DPF's order.
+    ///
+    /// DPF reports a step that is waiting and a step that failed in this same
+    /// way, and such a condition can stay behind after the DPU has moved past
+    /// its step.
+    pub other_unmet_conditions: Vec<Condition>,
 }
 
 /// Event emitted when a DPU is in the Rebooting phase.
@@ -1445,6 +1467,34 @@ pub struct DpuErrorEvent {
     pub device_name: String,
     /// Name of the DPUNode containing this DPU.
     pub node_name: String,
+    /// The entry of `status.conditions` whose status changed most recently,
+    /// selected as for [`DpuEvent::latest_condition`]. It is usually what put
+    /// the DPU in the Error phase, but DPF can record a later change while the
+    /// DPU stays there.
+    pub latest_condition: Option<Condition>,
+}
+
+/// Selects the condition that [`DpuEvent::latest_condition`] carries.
+pub(crate) fn latest_condition(conditions: &[Condition]) -> Option<&Condition> {
+    // `max_by_key` keeps the last of equal entries, so the reversal lets DPF's order decide.
+    conditions
+        .iter()
+        .rev()
+        .max_by_key(|condition| (&condition.last_transition_time, condition.status != "True"))
+}
+
+/// Selects the conditions that [`DpuEvent::other_unmet_conditions`] carries,
+/// in its order.
+pub(crate) fn other_unmet_conditions(conditions: &[Condition]) -> Vec<Condition> {
+    let latest = latest_condition(conditions);
+    let mut others: Vec<&Condition> = conditions
+        .iter()
+        .filter(|condition| condition.status != "True")
+        .filter(|condition| !latest.is_some_and(|latest| std::ptr::eq(*condition, latest)))
+        .collect();
+    // The sort is stable, so entries that share a time keep DPF's order.
+    others.sort_by(|a, b| b.last_transition_time.cmp(&a.last_transition_time));
+    others.into_iter().cloned().collect()
 }
 
 /// Curated snapshot of the DPF CRs related to a single host. Produced by
@@ -1550,6 +1600,72 @@ mod tests {
             bridge,
             patch_port,
         )
+    }
+
+    /// Provides a DPU's `status.conditions` in DPF's order, from each one's `(type, status,
+    /// minute of the hour at which the status last changed)`.
+    fn conditions(listed: &[(&str, &str, u8)]) -> Vec<Condition> {
+        listed
+            .iter()
+            .map(|(type_, status, minute)| {
+                serde_json::from_value(serde_json::json!({
+                    "type": type_,
+                    "status": status,
+                    "lastTransitionTime": format!("2026-01-01T10:{minute:02}:00Z"),
+                }))
+                .expect("condition fixture deserializes")
+            })
+            .collect()
+    }
+
+    /// Verifies which condition watcher callbacks receive as the latest and which as the other
+    /// unmet ones, so a log line shows what DPF did last whatever its status, with the leftovers
+    /// beside it and never in its place.
+    #[test]
+    fn latest_condition_is_newest_of_any_status_and_others_are_unmet() {
+        value_scenarios!(
+            // The result gives the type of the latest condition, then of the other unmet ones.
+            run = |listed: Vec<(&str, &str, u8)>| {
+                let conditions = conditions(&listed);
+                let type_of = |condition: &Condition| condition.type_.clone();
+                (
+                    latest_condition(&conditions).map(type_of),
+                    other_unmet_conditions(&conditions)
+                        .iter()
+                        .map(type_of)
+                        .collect::<Vec<_>>(),
+                )
+            };
+
+            "status changes at different times" {
+                // DPF lists conditions in the order it first set them, not by their last change.
+                vec![
+                    ("NodeEffectReady", "True", 0),
+                    ("FWConfigured", "False", 5),
+                    ("DPUClusterReady", "False", 40),
+                    ("Ready", "False", 30),
+                ] => (
+                    Some("DPUClusterReady".to_string()),
+                    vec!["Ready".to_string(), "FWConfigured".to_string()],
+                ),
+            }
+
+            "latest change is to true" {
+                // DPF records a failed install task with a `True` status before entering Error.
+                vec![("OSInstalled", "False", 20), ("BFBTransferred", "True", 45)]
+                    => (Some("BFBTransferred".to_string()), vec!["OSInstalled".to_string()]),
+            }
+
+            "true and not true in the same second" {
+                vec![("FWBMCRShimStalled", "True", 50), ("FWConfigured", "False", 50)]
+                    => (Some("FWConfigured".to_string()), vec![]),
+            }
+
+            "two not true in the same second" {
+                vec![("NodeEffectReady", "False", 50), ("Ready", "False", 50)]
+                    => (Some("NodeEffectReady".to_string()), vec!["Ready".to_string()]),
+            }
+        );
     }
 
     /// Verifies all DPF intercept bridging identity, boundary, and rendered-name rejection rules.
