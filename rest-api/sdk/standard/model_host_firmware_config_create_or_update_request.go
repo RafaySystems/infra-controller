@@ -35,7 +35,7 @@ type HostFirmwareConfigCreateOrUpdateRequest struct {
 	// Optional. When `true`, host firmware updates for this vendor/model require an explicit start. Omitted on update leaves the stored value unchanged.
 	ExplicitStartNeeded *bool `json:"explicitStartNeeded,omitempty"`
 	// Update order for configured components, each drive model as its own entry. Required on first create. Must include every configured component and must be updated when adding a new component on subsequent PUTs. When omitted on update, the stored order is kept.
-	Ordering []HostFirmwareOrderingEntry `json:"ordering,omitempty"`
+	Ordering []HostFirmwareConfigOrderingEntry `json:"ordering,omitempty"`
 }
 
 type _HostFirmwareConfigCreateOrUpdateRequest HostFirmwareConfigCreateOrUpdateRequest
@@ -190,9 +190,9 @@ func (o *HostFirmwareConfigCreateOrUpdateRequest) SetExplicitStartNeeded(v bool)
 }
 
 // GetOrdering returns the Ordering field value if set, zero value otherwise.
-func (o *HostFirmwareConfigCreateOrUpdateRequest) GetOrdering() []HostFirmwareOrderingEntry {
+func (o *HostFirmwareConfigCreateOrUpdateRequest) GetOrdering() []HostFirmwareConfigOrderingEntry {
 	if o == nil || IsNil(o.Ordering) {
-		var ret []HostFirmwareOrderingEntry
+		var ret []HostFirmwareConfigOrderingEntry
 		return ret
 	}
 	return o.Ordering
@@ -200,7 +200,7 @@ func (o *HostFirmwareConfigCreateOrUpdateRequest) GetOrdering() []HostFirmwareOr
 
 // GetOrderingOk returns a tuple with the Ordering field value if set, nil otherwise
 // and a boolean to check if the value has been set.
-func (o *HostFirmwareConfigCreateOrUpdateRequest) GetOrderingOk() ([]HostFirmwareOrderingEntry, bool) {
+func (o *HostFirmwareConfigCreateOrUpdateRequest) GetOrderingOk() ([]HostFirmwareConfigOrderingEntry, bool) {
 	if o == nil || IsNil(o.Ordering) {
 		return nil, false
 	}
@@ -216,8 +216,8 @@ func (o *HostFirmwareConfigCreateOrUpdateRequest) HasOrdering() bool {
 	return false
 }
 
-// SetOrdering gets a reference to the given []HostFirmwareOrderingEntry and assigns it to the Ordering field.
-func (o *HostFirmwareConfigCreateOrUpdateRequest) SetOrdering(v []HostFirmwareOrderingEntry) {
+// SetOrdering gets a reference to the given []HostFirmwareConfigOrderingEntry and assigns it to the Ordering field.
+func (o *HostFirmwareConfigCreateOrUpdateRequest) SetOrdering(v []HostFirmwareConfigOrderingEntry) {
 	o.Ordering = v
 }
 

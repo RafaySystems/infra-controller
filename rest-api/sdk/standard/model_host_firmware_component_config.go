@@ -24,7 +24,7 @@ var _ MappedNullable = &HostFirmwareComponentConfig{}
 
 // HostFirmwareComponentConfig One component entry in a host firmware config upsert request.
 type HostFirmwareComponentConfig struct {
-	Type HostFirmwareComponentType `json:"type"`
+	Type HostFirmwareConfigComponentType `json:"type"`
 	// The drive's Redfish `Drive.Model` as Site Explorer records it, without leading or trailing whitespace, for example `ST24000NM005H`. Required for `Drive` and rejected for every other type. Each drive model is a separate component. Site Explorer records drives only when its `explore_drive_firmware` setting is enabled; it is disabled by default.
 	DriveModel *string `json:"driveModel,omitempty"`
 	// Known firmware versions for this component. Versions are merged by version string on update.
@@ -39,7 +39,7 @@ type _HostFirmwareComponentConfig HostFirmwareComponentConfig
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewHostFirmwareComponentConfig(type_ HostFirmwareComponentType, firmware []HostFirmwareVersionConfig) *HostFirmwareComponentConfig {
+func NewHostFirmwareComponentConfig(type_ HostFirmwareConfigComponentType, firmware []HostFirmwareVersionConfig) *HostFirmwareComponentConfig {
 	this := HostFirmwareComponentConfig{}
 	this.Type = type_
 	this.Firmware = firmware
@@ -55,9 +55,9 @@ func NewHostFirmwareComponentConfigWithDefaults() *HostFirmwareComponentConfig {
 }
 
 // GetType returns the Type field value
-func (o *HostFirmwareComponentConfig) GetType() HostFirmwareComponentType {
+func (o *HostFirmwareComponentConfig) GetType() HostFirmwareConfigComponentType {
 	if o == nil {
-		var ret HostFirmwareComponentType
+		var ret HostFirmwareConfigComponentType
 		return ret
 	}
 
@@ -66,7 +66,7 @@ func (o *HostFirmwareComponentConfig) GetType() HostFirmwareComponentType {
 
 // GetTypeOk returns a tuple with the Type field value
 // and a boolean to check if the value has been set.
-func (o *HostFirmwareComponentConfig) GetTypeOk() (*HostFirmwareComponentType, bool) {
+func (o *HostFirmwareComponentConfig) GetTypeOk() (*HostFirmwareConfigComponentType, bool) {
 	if o == nil {
 		return nil, false
 	}
@@ -74,7 +74,7 @@ func (o *HostFirmwareComponentConfig) GetTypeOk() (*HostFirmwareComponentType, b
 }
 
 // SetType sets field value
-func (o *HostFirmwareComponentConfig) SetType(v HostFirmwareComponentType) {
+func (o *HostFirmwareComponentConfig) SetType(v HostFirmwareConfigComponentType) {
 	o.Type = v
 }
 

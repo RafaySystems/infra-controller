@@ -21811,20 +21811,51 @@ components:
         sha256: c60b4c1c2d46f7b9e50d7d2e2d77dbfbe7884030b0e9a86a4636b4bc85d8609e
         executionTimeoutSeconds: 3600
         artifactDownloadTimeoutSeconds: 600
+    HostFirmwareConfigOrderingEntry:
+      title: HostFirmwareConfigOrderingEntry
+      description: |-
+        One component in a host firmware update ordering: a bare component
+        type such as `BMC`, or a `HostFirmwareConfigComponentRef` object. A `Drive`
+        needs the object form to name its drive model. `Cx8` is not supported
+        in configuration requests.
+      oneOf:
+        - $ref: '#/components/schemas/HostFirmwareConfigComponentType'
+        - $ref: '#/components/schemas/HostFirmwareConfigComponentRef'
+      example: {type: Drive, driveModel: ST24000NM005H}
+    HostFirmwareConfigComponentRef:
+      type: object
+      title: HostFirmwareConfigComponentRef
+      description: The object form of one component in a host firmware update ordering.
+      required:
+        - type
+      properties:
+        type:
+          $ref: '#/components/schemas/HostFirmwareConfigComponentType'
+        driveModel:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 96
+          description: |-
+            The drive's Redfish `Drive.Model` as Site Explorer records it,
+            without leading or trailing whitespace, for example `ST24000NM005H`.
+            Required for `Drive` and must be absent or null for every other
+            type. The server limits this value to 96 UTF-8 bytes.
+      example: {type: Drive, driveModel: ST24000NM005H}
     HostFirmwareOrderingEntry:
       title: HostFirmwareOrderingEntry
       description: |-
-        One component in a host firmware update ordering: a bare component
-        type such as `BMC`, or a `HostFirmwareComponentRef` object. A `Drive`
-        needs the object form to name its drive model. Responses use the bare
-        type for every component without a drive model.
+        One component returned in a host firmware configuration's update ordering.
+        Components with a drive model use a `HostFirmwareComponentRef` object;
+        all others use a bare component type such as `BMC`.
       oneOf:
         - $ref: '#/components/schemas/HostFirmwareComponentType'
         - $ref: '#/components/schemas/HostFirmwareComponentRef'
     HostFirmwareComponentRef:
       type: object
       title: HostFirmwareComponentRef
-      description: The object form of one component in a host firmware update ordering.
+      description: A component returned with its drive model in a host firmware configuration's update ordering.
       required:
         - type
       properties:
@@ -21850,7 +21881,7 @@ components:
         - firmware
       properties:
         type:
-          $ref: '#/components/schemas/HostFirmwareComponentType'
+          $ref: '#/components/schemas/HostFirmwareConfigComponentType'
         driveModel:
           type: string
           minLength: 1
@@ -21949,7 +21980,7 @@ components:
         ordering:
           type: array
           items:
-            $ref: '#/components/schemas/HostFirmwareOrderingEntry'
+            $ref: '#/components/schemas/HostFirmwareConfigOrderingEntry'
           description: |-
             Update order for configured components, each drive model as its own
             entry. Required on first create. Must include every configured
@@ -22098,12 +22129,13 @@ components:
                       sha256: a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456
           created: '2025-08-24T14:15:22Z'
           updated: '2025-08-24T14:15:22Z'
-    HostFirmwareComponentType:
+    HostFirmwareConfigComponentType:
       type: string
-      title: HostFirmwareComponentType
+      title: HostFirmwareConfigComponentType
       description: |-
-        Host firmware component type exposed by the REST API. `Drive` is the
-        firmware of one drive model, named by a separate `driveModel`.
+        Host firmware component type accepted by configuration requests.
+        `Drive` requires a separate `driveModel`. `Cx8` is read-only.
+      example: BMC
       enum:
         - BMC
         - CEC
@@ -22115,6 +22147,26 @@ components:
         - CombinedBmcUefi
         - GPU
         - Cx7
+        - Drive
+    HostFirmwareComponentType:
+      type: string
+      title: HostFirmwareComponentType
+      description: |-
+        Host firmware component type returned in configurations and expected
+        firmware entries. `Drive` names one drive model through `driveModel`. `Cx8` is
+        read-only and is rejected by configuration requests.
+      enum:
+        - BMC
+        - CEC
+        - UEFI
+        - NIC
+        - CpldMb
+        - CpldPdb
+        - HgxBmc
+        - CombinedBmcUefi
+        - GPU
+        - Cx7
+        - Cx8
         - Drive
     SpectrumXMultiplaneRange:
       type: object
@@ -30097,6 +30149,237 @@ components:
           actionsError: NotLinked
           tasks: []
           tasksError: null
+    FirmwareObservation:
+      title: FirmwareObservation
+      type: object
+      description: Live firmware inventory. Individual member failures remain alongside healthy members.
+        Reported versions do not establish active or staged image choice, or update completion.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [source, observed, error]
+      required: [source, observed, entries, error]
+      properties:
+        source:
+          $ref: '#/components/schemas/FirmwareSource'
+          description: Selected `Redfish` or `RMS` reader, including after a read failure.
+            Null if selection did not complete or the source is unavailable or unrecognized.
+        observed:
+          type: [string, 'null']
+          format: date-time
+          description: NICo receipt time, not device time. Null without a collection or a valid receipt timestamp.
+        entries:
+          type: array
+          description: Members in backend order, including duplicates and failed members. An empty list with a null error
+            is an available empty inventory. Always empty when the collection error is set.
+          items:
+            $ref: '#/components/schemas/FirmwareInventoryEntry'
+        error:
+          $ref: '#/components/schemas/FirmwareReadError'
+          description: Collection read failure, or null on success. Individual member failures remain in entries.
+      example:
+        source: Redfish
+        observed: '2026-11-30T18:00:02Z'
+        entries:
+          - inventoryId: BMC_Firmware
+            component: {id: BMC, name: null, version: '24.10.01'}
+            error: null
+          - inventoryId: NIC_1
+            component: null
+            error: ReadFailed
+        error: null
+    FirmwareInventoryEntry:
+      title: FirmwareInventoryEntry
+      type: object
+      description: One listed inventory member and its reported metadata or read error. Lookup and reported IDs are independent.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [inventoryId, component, error]
+      required: [inventoryId, component, error]
+      properties:
+        inventoryId:
+          type: [string, 'null']
+          description: Backend lookup identifier, or null when none was supplied. An explicit empty string is preserved.
+        component:
+          oneOf:
+            - $ref: '#/components/schemas/FirmwareInstalledComponent'
+            - type: 'null'
+          description: Reported metadata, or null when the member could not be read.
+        error:
+          $ref: '#/components/schemas/FirmwareReadError'
+          description: Member read failure, or null when component metadata was returned.
+      example:
+        inventoryId: null
+        component: {id: null, name: Network Adapter, version: '1.2.3'}
+        error: null
+    FirmwareInstalledComponent:
+      title: FirmwareInstalledComponent
+      type: object
+      description: Reported firmware metadata, without inferred names, versions, or instance identities.
+        Fields preserve null and empty strings as reported by the service; some backends cannot distinguish an omitted string from an empty one.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [id, name, version]
+      required: [id, name, version]
+      properties:
+        id:
+          type: [string, 'null']
+          description: Reported component ID, independent of the inventory lookup ID.
+        name:
+          type: [string, 'null']
+          description: Reported component name. Names are not necessarily unique.
+        version:
+          type: [string, 'null']
+          description: Reported version, including any backend vendor normalization. The API does not shorten it or infer activation.
+      example: {id: null, name: BMC Firmware, version: '24.10.01'}
+    ExpectedFirmware:
+      title: ExpectedFirmware
+      type: object
+      description: Effective configured host defaults or logical RMS comparisons, independent of an operation's requested firmware.
+        Exactly one of `host` or `comparisons` is populated on success. Both are null when `error` is set.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [source, observed, host, comparisons, error]
+      required: [source, observed, host, comparisons, error]
+      properties:
+        source:
+          $ref: '#/components/schemas/FirmwareSource'
+          description: Selected `EffectiveHostConfiguration` or `RMS` source, including after a read failure.
+            Null if selection did not complete or the source is unavailable or unrecognized.
+        observed:
+          type: [string, 'null']
+          format: date-time
+          description: NICo comparison receipt time. Null for host defaults, failed reads, or invalid or missing timestamps.
+        host:
+          oneOf:
+            - $ref: '#/components/schemas/ExpectedHostFirmware'
+            - type: 'null'
+          description: Matched effective host configuration, or null for comparisons or an unavailable result.
+        comparisons:
+          type: [array, 'null']
+          x-go-required-nullable: true
+          description: Logical RMS comparison rows in backend order, including duplicates. Null for host defaults or an unavailable result;
+            an available empty comparison is an empty array. Rows do not identify physical inventory instances or prove complete manifest compliance.
+          items:
+            $ref: '#/components/schemas/FirmwareComparison'
+        error:
+          $ref: '#/components/schemas/FirmwareReadError'
+          description: Expectation read failure, or null on success. A failure leaves host and comparisons null.
+      example:
+        source: EffectiveHostConfiguration
+        observed: null
+        host:
+          vendor: dell
+          model: PowerEdge R750
+          entries: [{type: BMC, driveModel: null, version: '24.10.01'}]
+        comparisons: null
+        error: null
+    ExpectedHostFirmware:
+      title: ExpectedHostFirmware
+      type: object
+      description: The matched host catalog entry and its effective defaults, including persisted runtime overrides.
+        Installed firmware never supplies a missing default.
+      required: [vendor, model, entries]
+      properties:
+        vendor:
+          type: string
+          description: Catalog-selected vendor.
+        model:
+          type: string
+          description: Catalog-selected hardware model.
+        entries:
+          type: array
+          description: Existing defaults in component-name order. Empty when the matched configuration has no defaults.
+          items:
+            $ref: '#/components/schemas/ExpectedHostFirmwareComponent'
+      example:
+        vendor: dell
+        model: PowerEdge R750
+        entries: [{type: BMC, driveModel: null, version: '24.10.01'}]
+    ExpectedHostFirmwareComponent:
+      title: ExpectedHostFirmwareComponent
+      type: object
+      description: One effective configured default, using the component type and drive model from host firmware configuration.
+        A version remains available when the component type is unavailable.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [type, driveModel]
+      required: [type, driveModel, version]
+      properties:
+        type:
+          oneOf:
+            - $ref: '#/components/schemas/HostFirmwareComponentType'
+            - type: 'null'
+          description: Configured component type. Null when typed metadata is unavailable or the component type is unrecognized.
+        driveModel:
+          type: [string, 'null']
+          description: Configured drive model, or null when no model was supplied. The model text is preserved exactly.
+        version:
+          type: string
+          description: Configured default version.
+      example: {type: BMC, driveModel: null, version: '24.10.01'}
+    FirmwareComparison:
+      title: FirmwareComparison
+      type: object
+      description: A logical RMS component and SKU comparison. Classifications come from RMS;
+        they are not calculated from installed inventory.
+      x-go-has-nullable-required-properties: true
+      x-go-nullable-required-properties: [componentName, proposedVersion, sku]
+      required: [componentName, proposedVersion, sku, status]
+      properties:
+        componentName:
+          type: [string, 'null']
+          description: Opaque component selector, or null when unavailable.
+        proposedVersion:
+          type: [string, 'null']
+          description: Proposed manifest version, or null when unavailable. Does not fall back to installed firmware.
+        sku:
+          type: [string, 'null']
+          description: RMS SKU selector, not a REST SKU ID. Null when unavailable; absence does not establish a wildcard SKU.
+        status:
+          type: string
+          description: Reported logical classification. `Unspecified` means no classification was supplied;
+            `Unrecognized` means a classification is not recognized by this API or its provider.
+          enum: [Unspecified, Matched, Mismatched, Missing, Unverified, Unrecognized]
+      example:
+        componentName: BMC
+        proposedVersion: '24.10.01'
+        sku: null
+        status: Mismatched
+    FirmwareSource:
+      title: FirmwareSource
+      type: [string, 'null']
+      description: Selected reader or effective configuration source, retained after a read failure.
+        Null when selection did not complete or the source is unavailable or unrecognized.
+      enum: [Redfish, RMS, EffectiveHostConfiguration, null]
+      example: RMS
+    FirmwareReadError:
+      title: FirmwareReadError
+      type: [string, 'null']
+      description: Null on success. Read errors describe unavailable evidence, not firmware-update failure.
+        `NotLinked` means a required managed, rack or inventory identity is absent; `NotConfigured` means Flow has no configured NICo provider client.
+        `Unsupported` includes missing capabilities, sections and nested results. `NotFound` and `Ineligible` describe missing or removing targets;
+        `Disabled` means Core's Component Manager is not configured. `EndpointUnavailable` and `CredentialsUnavailable` describe management access failures.
+        `ConfigurationUnavailable` and `ManifestUnavailable` describe missing or unreadable expectation sources.
+        `DeadlineExceeded`, `ReadFailed` and `LimitExceeded` describe read failures. `TrackingReadFailed`, `JobNotFound`, `PollFailed` and
+        `StatusUnavailable` describe unavailable operation evidence. `InvalidResponse` includes inconsistent response identities or cardinality,
+        and unrecognized or unspecified error categories.
+        Dependency diagnostics, credentials and manifest URLs are excluded.
+      enum:
+        - NotLinked
+        - NotConfigured
+        - Unsupported
+        - DeadlineExceeded
+        - ReadFailed
+        - InvalidResponse
+        - LimitExceeded
+        - NotFound
+        - Ineligible
+        - Disabled
+        - EndpointUnavailable
+        - CredentialsUnavailable
+        - ConfigurationUnavailable
+        - ManifestUnavailable
+        - TrackingReadFailed
+        - JobNotFound
+        - PollFailed
+        - StatusUnavailable
+        - null
+      example: Unsupported
     PowerObservation:
       title: PowerObservation
       type: object

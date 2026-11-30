@@ -22,7 +22,7 @@ import (
 // checks if the HostFirmwareComponentRef type satisfies the MappedNullable interface at compile time
 var _ MappedNullable = &HostFirmwareComponentRef{}
 
-// HostFirmwareComponentRef The object form of one component in a host firmware update ordering.
+// HostFirmwareComponentRef A component returned with its drive model in a host firmware configuration's update ordering.
 type HostFirmwareComponentRef struct {
 	Type HostFirmwareComponentType `json:"type"`
 	// The drive's Redfish `Drive.Model` as Site Explorer records it, without leading or trailing whitespace, for example `ST24000NM005H`. Required for `Drive` and must be absent or null for every other type.

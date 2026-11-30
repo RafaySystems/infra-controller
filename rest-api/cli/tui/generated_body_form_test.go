@@ -261,25 +261,47 @@ func TestGeneratedCommandInfosExposeBodyFormSchema(t *testing.T) {
 		byName[info.Name] = info
 	}
 
-	association := byName["instance-type machine-association create"]
-	assert.Equal(t, appcli.SchemaType("object"), association.BodyRootType)
-	machineIDs := requireGeneratedBodyFormField(t, association, "machineIds")
-	assert.True(t, machineIDs.Required)
-	assert.Equal(t, appcli.SchemaType("array"), machineIDs.Type)
-	assert.Equal(t, appcli.SchemaType("string"), machineIDs.ItemType)
-
-	batch := byName["expected-machine batch-create"]
-	assert.Equal(t, appcli.SchemaType("array"), batch.BodyRootType)
-	rackID := requireGeneratedBodyFormField(t, batch, "rackId")
-	assert.False(t, rackID.Required)
-	assert.Equal(t, appcli.SchemaType("string"), rackID.Type)
-
-	rackPower := byName["rack power-control-racks power-control-racks"]
-	state := requireGeneratedBodyFormField(t, rackPower, "state")
-	assert.Equal(t, []string{
-		"On", "Off", "Cycle", "ForceOff", "ForceCycle", "ACPowerCycle",
-		"on", "off", "cycle", "forceoff", "forcecycle", "acpowercycle",
-	}, state.Enum)
+	cases := []struct {
+		name  string
+		check func(*testing.T)
+	}{
+		{name: "machine association", check: func(t *testing.T) {
+			association := byName["instance-type machine-association create"]
+			assert.Equal(t, appcli.SchemaType("object"), association.BodyRootType)
+			machineIDs := requireGeneratedBodyFormField(t, association, "machineIds")
+			assert.True(t, machineIDs.Required)
+			assert.Equal(t, appcli.SchemaType("array"), machineIDs.Type)
+			assert.Equal(t, appcli.SchemaType("string"), machineIDs.ItemType)
+		}},
+		{name: "expected machine batch", check: func(t *testing.T) {
+			batch := byName["expected-machine batch-create"]
+			assert.Equal(t, appcli.SchemaType("array"), batch.BodyRootType)
+			rackID := requireGeneratedBodyFormField(t, batch, "rackId")
+			assert.False(t, rackID.Required)
+			assert.Equal(t, appcli.SchemaType("string"), rackID.Type)
+		}},
+		{name: "rack power", check: func(t *testing.T) {
+			rackPower := byName["rack power-control-racks power-control-racks"]
+			state := requireGeneratedBodyFormField(t, rackPower, "state")
+			assert.Equal(t, []string{
+				"On", "Off", "Cycle", "ForceOff", "ForceCycle", "ACPowerCycle",
+				"on", "off", "cycle", "forceoff", "forcecycle", "acpowercycle",
+			}, state.Enum)
+		}},
+		{name: "host firmware configuration", check: func(t *testing.T) {
+			// Read-only Cx8 metadata must not become a configuration choice in the form.
+			firmware := byName["host-firmware-config update"]
+			components := requireGeneratedBodyFormField(t, firmware, "components")
+			componentType := requireNestedGeneratedBodyFormField(t, components, "type")
+			assert.Equal(t, []string{
+				"BMC", "CEC", "UEFI", "NIC", "CpldMb", "CpldPdb", "HgxBmc",
+				"CombinedBmcUefi", "GPU", "Cx7", "Drive",
+			}, componentType.Enum)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
 }
 
 func testGeneratedBodyFormRealSchemaPersistsSiteBeforeVPCSelectors(t *testing.T) {
