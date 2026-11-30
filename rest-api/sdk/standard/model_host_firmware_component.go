@@ -223,7 +223,6 @@ func (o *HostFirmwareComponent) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"type",
-		"driveModel",
 		"firmware",
 	}
 
@@ -235,14 +234,13 @@ func (o *HostFirmwareComponent) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 
-	nullableRequiredProperties := map[string]struct{}{
-		"driveModel": {},
-	}
 	for _, requiredProperty := range requiredProperties {
-		_, nullable := nullableRequiredProperties[requiredProperty]
-		if value, exists := allProperties[requiredProperty]; !exists || (value == nil && !nullable) {
+		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["driveModel"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "driveModel")
 	}
 
 	varHostFirmwareComponent := _HostFirmwareComponent{}

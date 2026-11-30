@@ -267,7 +267,6 @@ func (o *DpuMachineSummary) SetDmiData(v MachineDMIData) {
 }
 
 // GetInterfaces returns the Interfaces field value
-// If the value is explicit nil, the zero value for []DpuMachineInterface will be returned
 func (o *DpuMachineSummary) GetInterfaces() []DpuMachineInterface {
 	if o == nil {
 		var ret []DpuMachineInterface
@@ -280,7 +279,7 @@ func (o *DpuMachineSummary) GetInterfaces() []DpuMachineInterface {
 // GetInterfacesOk returns a tuple with the Interfaces field value
 // and a boolean to check if the value has been set.
 func (o *DpuMachineSummary) GetInterfacesOk() ([]DpuMachineInterface, bool) {
-	if o == nil || IsNil(o.Interfaces) {
+	if o == nil {
 		return nil, false
 	}
 	return o.Interfaces, true
@@ -292,7 +291,6 @@ func (o *DpuMachineSummary) SetInterfaces(v []DpuMachineInterface) {
 }
 
 // GetSoftwareComponents returns the SoftwareComponents field value
-// If the value is explicit nil, the zero value for []DpuMachineSoftwareComponent will be returned
 func (o *DpuMachineSummary) GetSoftwareComponents() []DpuMachineSoftwareComponent {
 	if o == nil {
 		var ret []DpuMachineSoftwareComponent
@@ -305,7 +303,7 @@ func (o *DpuMachineSummary) GetSoftwareComponents() []DpuMachineSoftwareComponen
 // GetSoftwareComponentsOk returns a tuple with the SoftwareComponents field value
 // and a boolean to check if the value has been set.
 func (o *DpuMachineSummary) GetSoftwareComponentsOk() ([]DpuMachineSoftwareComponent, bool) {
-	if o == nil || IsNil(o.SoftwareComponents) {
+	if o == nil {
 		return nil, false
 	}
 	return o.SoftwareComponents, true
@@ -531,16 +529,10 @@ func (o *DpuMachineSummary) UnmarshalJSON(data []byte) (err error) {
 		"siteId",
 		"hostMachineId",
 		"dpuAgentVersion",
-		"bmcInfo",
-		"dmiData",
 		"interfaces",
 		"softwareComponents",
-		"health",
 		"labels",
 		"state",
-		"dpuNetworkConfig",
-		"lastRebooted",
-		"placementInRack",
 		"lldpNeighbors",
 	}
 
@@ -552,22 +544,28 @@ func (o *DpuMachineSummary) UnmarshalJSON(data []byte) (err error) {
 		return err
 	}
 
-	nullableRequiredProperties := map[string]struct{}{
-		"bmcInfo":            {},
-		"dmiData":            {},
-		"interfaces":         {},
-		"softwareComponents": {},
-		"health":             {},
-		"labels":             {},
-		"dpuNetworkConfig":   {},
-		"lastRebooted":       {},
-		"placementInRack":    {},
-	}
 	for _, requiredProperty := range requiredProperties {
-		_, nullable := nullableRequiredProperties[requiredProperty]
-		if value, exists := allProperties[requiredProperty]; !exists || (value == nil && !nullable) {
+		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["bmcInfo"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "bmcInfo")
+	}
+	if _, exists := allProperties["dmiData"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "dmiData")
+	}
+	if _, exists := allProperties["health"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "health")
+	}
+	if _, exists := allProperties["dpuNetworkConfig"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "dpuNetworkConfig")
+	}
+	if _, exists := allProperties["lastRebooted"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "lastRebooted")
+	}
+	if _, exists := allProperties["placementInRack"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "placementInRack")
 	}
 
 	varDpuMachineSummary := _DpuMachineSummary{}
