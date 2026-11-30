@@ -51,9 +51,10 @@ func (util *testUtils) setup(t *testing.T) {
 		err = json.Unmarshal(content, &req)
 		require.NoError(t, err)
 		// Return an OTP and expiry
+		expiry := time.Now().Add(24 * time.Hour)
 		util.sites[req.SiteUUID] = &types.SiteGetResponse{
 			OTP:       "test-otp",
-			OTPExpiry: time.Now().Add(24 * time.Hour).Format("2006-01-02 15:04:05.999999999 -0700 MST"),
+			OTPExpiry: &expiry,
 		}
 	})
 
