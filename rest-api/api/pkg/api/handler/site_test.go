@@ -580,8 +580,11 @@ func TestCreateSiteHandler_Handle(t *testing.T) {
 }
 
 func TestUpdateSiteHandler_Handle(t *testing.T) {
-	t.Run("tenant mutation fence returns typed conflict", func(t *testing.T) {
-		checkTenantIPBlockSiteConflict(t, http.MethodPatch)
+	t.Run("cancellation while waiting for a tenant mutation preserves the registration token", func(t *testing.T) {
+		checkTenantIPBlockSiteConflict(t, http.MethodPatch, http.StatusRequestTimeout)
+	})
+	t.Run("request deadline while waiting for a tenant mutation preserves the registration token", func(t *testing.T) {
+		checkTenantIPBlockSiteConflict(t, http.MethodPatch, http.StatusGatewayTimeout)
 	})
 	ctx := context.Background()
 	tcsm := &testCsm{}
@@ -662,6 +665,7 @@ func TestUpdateSiteHandler_Handle(t *testing.T) {
 		verifyVpcSlaac      bool
 		verifyTenantPrefix  bool
 		verifyHandlerBudget bool
+		verifyNoBudget      bool
 		failSiteLookup      bool
 		wantStatusCode      int
 	}{
@@ -673,6 +677,12 @@ func TestUpdateSiteHandler_Handle(t *testing.T) {
 			wantErr:        true,
 			wantStatusCode: http.StatusInternalServerError,
 			respMessage:    "Failed to retrieve Site",
+		},
+		{
+			name:    "a Site association does not authorize another provider to renew the registration token",
+			fields:  fields{dbSession: dbSession, cfg: cfg},
+			args:    args{site: st5, org: mOrg, user: mu, reqData: &model.APISiteUpdateRequest{RenewRegistrationToken: cutil.GetPtr(true)}},
+			wantErr: true, wantStatusCode: http.StatusForbidden, respMessage: "Only the Site's Infrastructure Provider can renew its registration token",
 		},
 		{
 			name:           "missing Site returns not found",
@@ -718,6 +728,12 @@ func TestUpdateSiteHandler_Handle(t *testing.T) {
 			verifyHandlerBudget: true,
 			wantErr:             false,
 			verifyChildSpanner:  true,
+		},
+		{
+			name:           "routine Site update does not impose a capability deadline",
+			fields:         fields{dbSession: dbSession, cfg: cfg},
+			args:           args{site: st, org: ipOrg, user: ipu, reqData: &model.APISiteUpdateRequest{Description: cutil.GetPtr("updated description")}},
+			verifyNoBudget: true,
 		},
 		{
 			name: "test Site update API endpoint rejects Provider modification of inventory-managed Flow",
@@ -1093,7 +1109,7 @@ func TestUpdateSiteHandler_Handle(t *testing.T) {
 				require.NoError(t, getErr)
 				previousUpdated = predecessor.Updated
 			}
-			hook := &siteUpdateBudgetHook{enabled: tt.verifyHandlerBudget || tt.failSiteLookup, failLookup: tt.failSiteLookup}
+			hook := &siteUpdateBudgetHook{enabled: tt.verifyHandlerBudget || tt.verifyNoBudget || tt.failSiteLookup, failLookup: tt.failSiteLookup}
 			if hook.enabled {
 				tt.fields.dbSession.DB.AddQueryHook(hook)
 			}
@@ -1101,6 +1117,12 @@ func TestUpdateSiteHandler_Handle(t *testing.T) {
 			err := ush.Handle(ec)
 			hook.enabled = false
 			assert.Nil(t, err)
+			if tt.verifyNoBudget {
+				require.NotEmpty(t, hook.deadlines)
+				for _, deadline := range hook.deadlines {
+					require.True(t, deadline.IsZero())
+				}
+			}
 			if tt.verifyHandlerBudget {
 				require.False(t, hook.missing, "all Site queries must share the handler budget")
 				require.GreaterOrEqual(t, len(hook.deadlines), 2)
@@ -2572,7 +2594,7 @@ func TestGetAllSiteHandler_NullConfig(t *testing.T) {
 
 func TestDeleteSiteHandler_Handle(t *testing.T) {
 	t.Run("tenant mutation fence returns typed conflict", func(t *testing.T) {
-		checkTenantIPBlockSiteConflict(t, http.MethodDelete)
+		checkTenantIPBlockSiteConflict(t, http.MethodDelete, http.StatusConflict)
 	})
 	ctx := context.Background()
 
