@@ -511,6 +511,24 @@ mod tests {
             bundle.state
         );
 
+        let req = mbrpc::ShowMeasurementJournalRequest {
+            selector: Some(
+                mbrpc::show_measurement_journal_request::Selector::LatestForMachineId(
+                    princess_network.machine_id.to_string(),
+                ),
+            ),
+        };
+        let latest = journal::handle_show_measurement_journal(api, req)
+            .await?
+            .journal
+            .unwrap();
+        assert_eq!(latest.report_id, report.report_id);
+        assert_eq!(latest.bundle_id, bundle.bundle_id);
+        assert_eq!(
+            latest.state,
+            mbrpc::MeasurementMachineStatePb::MeasuringFailed as i32
+        );
+
         // And make sure there are now 2 bundles!
         let req = mbrpc::ShowMeasurementBundlesRequest {};
         let resp = bundle::handle_show_measurement_bundles(api, req).await?;

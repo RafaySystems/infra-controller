@@ -42,6 +42,40 @@ use crate::measured_boot::interface::profile::{
 };
 use crate::{DatabaseError, DatabaseResult};
 
+/// Reports and promotions can evaluate the same profile concurrently. Changes
+/// to its revocations must have a stable set of committed reports to reconcile.
+/// Acquire the profile lock before writing reports or taking a bundle creation
+/// lock. Read matching bundles after acquiring it so committed changes are visible.
+pub(super) enum BundleAccess {
+    Evaluate,
+    ChangeRevocations,
+}
+
+impl BundleAccess {
+    pub(super) async fn lock(
+        self,
+        txn: &mut crate::Transaction<'_>,
+        profile_id: MeasurementSystemProfileId,
+    ) -> DatabaseResult<()> {
+        let query = match self {
+            Self::Evaluate => {
+                "SELECT profile_id FROM measurement_system_profiles WHERE profile_id = $1 FOR SHARE"
+            }
+            Self::ChangeRevocations => {
+                "SELECT profile_id FROM measurement_system_profiles WHERE profile_id = $1 FOR NO KEY UPDATE"
+            }
+        };
+        sqlx::query(query)
+            .bind(profile_id)
+            .fetch_one(txn.as_mut())
+            .await
+            .map_err(|error| {
+                DatabaseError::new("lock measured-boot profile for bundle matching", error)
+            })?;
+        Ok(())
+    }
+}
+
 pub async fn new(
     txn: &mut crate::Transaction<'_>,
     name: Option<String>,
