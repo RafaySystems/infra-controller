@@ -972,6 +972,64 @@ impl MachineStateHandler {
             }
         }
 
+        if mh_snapshot.host_snapshot.decommission_requested
+            && mh_state.can_decommission_during_nic_preparation()
+        {
+            let host = &mh_snapshot.host_snapshot;
+            for id in host.associated_dpu_machine_ids() {
+                let Some(dpu) = mh_snapshot.dpu_snapshots.iter().find(|dpu| dpu.id == id) else {
+                    return Ok(StateHandlerOutcome::wait(
+                        "waiting for associated DPU snapshots before decommission".into(),
+                    ));
+                };
+                // The DPU or its BMC firmware can change while a previously
+                // accepted decommission request waits for NIC preparation.
+                let bmc = &dpu.status.bmc_info;
+                if !bmc.supports_bfb_install() {
+                    let version = bmc.firmware_version.as_deref().unwrap_or("unknown");
+                    return Ok(StateHandlerOutcome::wait(format!(
+                        "DPU {id} with BMC firmware {version} does not support BFB installation for decommission"
+                    )));
+                }
+            }
+            let mut txn = ctx
+                .services
+                .db_pool
+                .txn_begin()
+                .await
+                .map_err(StateHandlerError::from_transaction)?;
+            db::machine::lock_controller_state(&mut txn, &host.id, host.state.version)
+                .await?
+                .check_applied()?;
+            let current = db::machine::find_one(&mut *txn, &host.id, Default::default())
+                .await?
+                .ok_or_else(|| StateHandlerError::MissingData {
+                    object_id: host.id.to_string(),
+                    missing: "host requested for decommission",
+                })?;
+            if !current.decommission_requested
+                || current
+                    .status
+                    .hardware_dispatch
+                    .as_ref()
+                    .is_some_and(|dispatch| dispatch.is_pending())
+                || db::instance::find_id_by_machine_id(&mut *txn, host.id.as_machine_id())
+                    .await?
+                    .is_some()
+            {
+                return Ok(StateHandlerOutcome::wait(
+                    "waiting for the host to be free for decommission".into(),
+                ));
+            }
+            db::machine::clear_decommission_requested(&mut txn, *host_machine_id).await?;
+            return Ok(
+                StateHandlerOutcome::transition(ManagedHostState::Decommissioning {
+                    decommissioning_state: DecommissioningState::SuppressingSiteExplorer,
+                })
+                .with_txn(txn),
+            );
+        }
+
         // Active firmware recovery must retain its receipts and avoid competing
         // resets. Only safe, restored failure may honor an operator's reset.
         if let ManagedHostState::NicFirmwareUpdating { operation } = &mh_state
@@ -1206,8 +1264,33 @@ impl MachineStateHandler {
             }
         }
 
+        // These ingestion states are distinct from Ready validation and DPU reprovision;
+        // all three can eventually return to the same HostInit::Discovered state.
+        if matches!(
+            mh_state,
+            ManagedHostState::DpuDiscoveringState { .. } | ManagedHostState::DPUInit { .. }
+        ) && ctx
+            .services
+            .site_config
+            .firmware_global
+            .nic_firmware_updates_enabled
+            && !mh_snapshot
+                .host_snapshot
+                .status
+                .nic_firmware_baseline
+                .as_ref()
+                .is_some_and(|b| b.initial_discovery && !b.preparation_checked)
+        {
+            return Box::pin(nic_firmware::begin_discovery(mh_snapshot, ctx)).await;
+        }
+
         // Keep large state-specific temporaries out of other states' polling stacks.
         match &mh_state {
+            ManagedHostState::CheckingNicFirmware { preparation } => {
+                let reason = preparation.diagnostic.as_ref().map(ToString::to_string)
+                    .unwrap_or_else(|| "waiting for NIC firmware preparation".to_owned());
+                Ok(StateHandlerOutcome::wait(reason))
+            }
             ManagedHostState::NicFirmwareUpdating { operation } => {
                 Box::pin(nic_firmware::handle(mh_snapshot, operation, ctx)).await
             }
@@ -3945,7 +4028,8 @@ impl StateHandler for MachineStateHandler {
                 ready_boot_config_handles_missing_dpu_snapshots(&mh_snapshot.managed_state)
                     || matches!(
                         mh_snapshot.managed_state,
-                        ManagedHostState::NicFirmwareUpdating { .. }
+                        ManagedHostState::CheckingNicFirmware { .. }
+                            | ManagedHostState::NicFirmwareUpdating { .. }
                     );
             if !can_continue_without_dpu {
                 tracing::error!(machine_id = %host_machine_id, "No DPU snapshot found for host");
@@ -4082,6 +4166,35 @@ impl StateHandler for MachineStateHandler {
                 msg.unwrap_or_default()
             )))
         };
+
+        if matches!(
+            mh_snapshot.managed_state,
+            ManagedHostState::BootConfiguring { .. }
+        ) && mh_snapshot
+            .host_snapshot
+            .status
+            .nic_firmware_baseline
+            .as_ref()
+            .is_some_and(|b| b.initial_discovery || b.preparation_checked)
+            && let Ok(StateHandlerOutcome::Transition {
+                next_state: ManagedHostState::Ready,
+                txn,
+                ..
+            }) = result
+        {
+            result = Box::pin(nic_firmware::finish_discovery(
+                mh_snapshot,
+                true,
+                ManagedHostState::Ready,
+                ctx.services
+                    .site_config
+                    .firmware_global
+                    .nic_firmware_updates_enabled,
+                txn,
+                ctx,
+            ))
+            .await;
+        }
 
         if was_ready && let Ok(outcome) = result {
             if matches!(&outcome, StateHandlerOutcome::Transition { .. }) {
@@ -9777,7 +9890,8 @@ impl StateHandler for HostMachineStateHandler {
                         let next_state =
                             pending_ready_boot_config_state(&mh_snapshot.host_snapshot)
                                 .unwrap_or(ManagedHostState::Ready);
-                        Ok(StateHandlerOutcome::transition(next_state))
+                        nic_firmware::after_discovery(mh_snapshot, *skip_reboot, next_state, ctx)
+                            .await
                     } else {
                         let status = trigger_reboot_if_needed(
                             &mh_snapshot.host_snapshot,

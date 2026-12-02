@@ -309,14 +309,23 @@ pub enum CarbideError {
     },
 
     /// A reserved MLX command's local database or reply wait expired.
-    #[error(
-        "{operation} timed out for {machine_id}; any saved command remains unresolved until its exact result is recorded"
-    )]
+    #[error("{operation} timed out for {machine_id}")]
     MlxCommandDeadlineExceeded {
         /// Scout targeted by the command.
         machine_id: carbide_uuid::machine::MachineId,
         /// The bounded database phase or reply wait.
         operation: &'static str,
+    },
+
+    /// Core enqueued a mutating request, but its reply did not arrive in time.
+    #[error(
+        "MLX command {token} to {machine_id} timed out waiting for Scout; the host reservation remains pending until the command result is recorded"
+    )]
+    MlxCommandReplyTimeout {
+        /// Host or DPU addressed by the command.
+        machine_id: carbide_uuid::machine::MachineId,
+        /// Identity shared by the stream request and the saved reservation.
+        token: uuid::Uuid,
     },
 
     #[error("permission denied: {0}")]
@@ -620,7 +629,8 @@ impl OperatorError for CarbideError {
             | CarbideError::Ipv6LoopbackBackfillContended { .. } => ErrorCode::nico(Api, 503),
             CarbideError::ResourcePoolCancelled { .. } => ErrorCode::nico(Api, 499),
             CarbideError::ResourcePoolDeadlineExceeded { .. }
-            | CarbideError::MlxCommandDeadlineExceeded { .. } => ErrorCode::nico(Api, 504),
+            | CarbideError::MlxCommandDeadlineExceeded { .. }
+            | CarbideError::MlxCommandReplyTimeout { .. } => ErrorCode::nico(Api, 504),
             CarbideError::ResourcePoolRegistration(error) => ErrorCode::nico(
                 Api,
                 match registration_status_code(error) {
@@ -884,7 +894,8 @@ impl From<CarbideError> for tonic::Status {
             CarbideError::ResourcePoolDeadlineExceeded { operation } => {
                 Status::deadline_exceeded(format!("{operation} timed out"))
             }
-            error @ CarbideError::MlxCommandDeadlineExceeded { .. } => {
+            error @ (CarbideError::MlxCommandDeadlineExceeded { .. }
+            | CarbideError::MlxCommandReplyTimeout { .. }) => {
                 Status::deadline_exceeded(error.to_string())
             }
             CarbideError::PermissionDeniedError(msg) => Status::permission_denied(msg),

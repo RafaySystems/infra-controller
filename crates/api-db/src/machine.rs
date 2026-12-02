@@ -1873,26 +1873,96 @@ pub async fn update_spx_multiplane_status(
 /// missing or a newer observation is stored. Callers must validate report
 /// ownership and completeness. Accepted reports get `received_at` from the
 /// database clock; any value supplied by the caller is replaced.
+#[cfg(any(test, feature = "test-support"))]
 pub async fn update_mlx_device_observation(
     txn: &mut PgConnection,
     machine_id: &HostMachineId,
     observation: &MlxDeviceObservation,
 ) -> Result<ConditionalWrite<(), MachineObservationNotCurrent>, DatabaseError> {
+    Ok(
+        match write_mlx_device_observation(txn, machine_id, observation, false, true).await? {
+            ConditionalWrite::Applied(_) => ConditionalWrite::Applied(()),
+            ConditionalWrite::NotApplied(reason) => ConditionalWrite::NotApplied(reason),
+        },
+    )
+}
+
+/// Accept an empty authenticated report only for the host whose preparation requested
+/// full inventory. Return whether the committed observation can unblock firmware checks.
+pub async fn publish_mlx_device_observation(
+    txn: &mut PgConnection,
+    machine_id: &HostMachineId,
+    observation: &MlxDeviceObservation,
+) -> Result<ConditionalWrite<bool, MachineObservationNotCurrent>, DatabaseError> {
+    write_mlx_device_observation(
+        txn,
+        machine_id,
+        observation,
+        observation.devices.is_empty(),
+        true,
+    )
+    .await
+}
+
+/// An administrative report can use raw MST names and omit running versions.
+/// A host with a firmware baseline needs authoritative control inventory through
+/// qualification and allocation. Diagnostic reports cannot replace that inventory.
+pub async fn publish_admin_mlx_device_observation(
+    txn: &mut PgConnection,
+    machine_id: &HostMachineId,
+    observation: &MlxDeviceObservation,
+) -> Result<ConditionalWrite<bool, MachineObservationNotCurrent>, DatabaseError> {
+    write_mlx_device_observation(
+        txn,
+        machine_id,
+        observation,
+        observation.devices.is_empty(),
+        false,
+    )
+    .await
+}
+
+async fn write_mlx_device_observation(
+    txn: &mut PgConnection,
+    machine_id: &HostMachineId,
+    observation: &MlxDeviceObservation,
+    requires_preparation: bool,
+    firmware_inventory: bool,
+) -> Result<ConditionalWrite<bool, MachineObservationNotCurrent>, DatabaseError> {
     let query = "UPDATE machines SET mlx_device_observation =
                     jsonb_set($1::jsonb, '{received_at}', to_jsonb(clock_timestamp()))
-                WHERE id = $2 AND
+                WHERE id = $2 AND (NOT $3 OR controller_state->>'state' = 'checkingnicfirmware')
+                AND ($4 OR (nic_firmware_baseline IS NULL AND controller_state->>'state' NOT IN ('checkingnicfirmware','nicfirmwareupdating'))) AND
                 (mlx_device_observation IS NULL
                     OR (mlx_device_observation->>'observed_at')::timestamptz
-                        <= ($1::json->>'observed_at')::timestamptz) RETURNING id";
-    let updated: Option<(MachineId,)> = sqlx::query_as(query)
+                        <= ($1::json->>'observed_at')::timestamptz) RETURNING controller_state->>'state' = 'checkingnicfirmware'";
+    let updated: Option<bool> = sqlx::query_scalar(query)
         .bind(sqlx::types::Json(observation))
         .bind(machine_id)
-        .fetch_optional(txn)
+        .bind(requires_preparation)
+        .bind(firmware_inventory)
+        .fetch_optional(&mut *txn)
         .await
         .map_err(|e| DatabaseError::query(query, e))?;
 
+    if updated.is_none() && requires_preparation {
+        // A delayed empty report is a successful no-op while Scout's request is
+        // still current. Outside that state, an empty report is unsolicited.
+        let requested = "SELECT EXISTS (SELECT FROM machines WHERE id=$1 AND controller_state->>'state'='checkingnicfirmware')";
+        if !firmware_inventory
+            || !sqlx::query_scalar::<_, bool>(requested)
+                .bind(machine_id)
+                .fetch_one(txn)
+                .await
+                .map_err(|e| DatabaseError::query(requested, e))?
+        {
+            return Err(DatabaseError::InvalidArgument(
+                "empty MLX inventory requires a current host preparation request".into(),
+            ));
+        }
+    }
     Ok(match updated {
-        Some(_) => ConditionalWrite::Applied(()),
+        Some(preparing) => ConditionalWrite::Applied(preparing),
         None => ConditionalWrite::NotApplied(MachineObservationNotCurrent),
     })
 }

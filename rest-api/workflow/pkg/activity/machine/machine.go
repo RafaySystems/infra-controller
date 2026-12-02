@@ -45,6 +45,7 @@ const (
 	controllerMachineStatePrefixDecommissioning       = "Decommissioning"
 	controllerMachineStatePrefixBomValidating         = "BomValidating"
 	controllerMachineStatePrefixMachineValidation     = "MachineValidation"
+	controllerMachineStateCheckingNicFirmware         = "CheckingNicFirmware"
 	controllerMachineStatePrefixNicFirmwareUpdating   = "NicFirmwareUpdating"
 
 	// Decommissioning terminal substate (Core ManagedHostState::Decommissioning/Decommissioned)
@@ -1210,6 +1211,9 @@ func getNICoMachineStatus(controllerMachine *corev1.Machine, logger zerolog.Logg
 		case controllerMachineStatePrefixMachineValidation:
 			machineStatus = cdbm.MachineStatusInitializing
 			statusMessage = "Machine is undergoing machine validation"
+		case controllerMachineStateCheckingNicFirmware:
+			machineStatus = cdbm.MachineStatusInitializing
+			statusMessage = "Machine is checking NIC firmware"
 		case controllerMachineStatePrefixNicFirmwareUpdating:
 			if controllerMachineSubstate == "Failed" {
 				machineStatus = cdbm.MachineStatusError

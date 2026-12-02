@@ -3996,6 +3996,95 @@ async fn test_supermicro_ready_boot_config_uses_unlocked_verification(pool: sqlx
     );
 }
 
+/// A history writer can race final boot verification, which already holds the host
+/// row. The losing pass must leave boot verification pending and preserve NIC qualification.
+#[crate::sqlx_test]
+async fn boot_verification_retries_with_nic_qualification_after_history_contention(
+    pool: sqlx::PgPool,
+) -> eyre::Result<()> {
+    let env = create_zero_dpu_test_env(pool).await;
+    let mh = create_managed_host_with_config(&env, ManagedHostConfig::zero_dpu()).await;
+    let pending = set_pending_boot_interface(&env, &mh).await;
+    let locking = ManagedHostState::BootConfiguring {
+        desired_version: pending.version,
+        desired_boot_interface: pending.value,
+        post_lock_verification_retry_count: 0,
+        boot_config_state: ReadyBootConfigState::LockHost {
+            post_lock_action: None,
+            // The preceding iteration persisted the recovery deadline before final verification.
+            recovery: Some(ReadyBootLockdownRecovery {
+                started_at: Utc::now(),
+                full_policy_required: false,
+            }),
+        },
+    };
+    set_host_controller_state_stuck_in(&env, mh.id, &locking, 0).await;
+    env.redfish_sim.set_is_bios_setup(true);
+    env.redfish_sim.set_is_boot_order_setup(true);
+    env.redfish_sim
+        .set_lockdown(libredfish::EnabledDisabled::Enabled);
+    let baseline = model::machine::nic_firmware::NicFirmwareBaseline {
+        initial_discovery: true,
+        preparation_checked: true,
+        ..Default::default()
+    };
+    let mut txn = env.db_txn().await;
+    db::nic_firmware::preparation::store_baseline(&mut txn, *mh.id, &baseline).await?;
+    txn.commit().await?;
+    let before = mh.host().db_machine(&env.pool).await;
+    assert_eq!(
+        before.pending_boot_interface_config_version(),
+        Some(pending.version)
+    );
+
+    // A concurrent history writer can still take the host row once this pass
+    // rolls back its verification. A blocking lock here would deadlock it.
+    let mut history_writer = env.db_txn().await;
+    db::machine::lock_machine_state_history(&mut history_writer, mh.id.as_machine_id()).await?;
+    tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        env.run_machine_state_controller_iteration_without_requeue(),
+    )
+    .await
+    .expect("the processor must yield to the history writer");
+    let waiting = mh.host().db_machine(&env.pool).await;
+    assert!(
+        matches!(waiting.controller_state_outcome,
+            Some(PersistentStateHandlerOutcome::Wait { ref reason, .. })
+                if reason == "waiting to finish boot and NIC firmware qualification"
+        ),
+        "unexpected outcome: {:?}",
+        waiting.controller_state_outcome
+    );
+    assert_eq!(waiting.state.version, before.state.version);
+    assert_eq!(waiting.current_state(), &locking);
+    assert_eq!(
+        waiting.status.boot_interface_status_observation,
+        before.status.boot_interface_status_observation
+    );
+    assert_eq!(
+        waiting.status.nic_firmware_baseline.as_ref(),
+        Some(&baseline)
+    );
+    assert!(
+        db::machine::try_lock_by_id_for_update(&mut history_writer, mh.id.as_machine_id()).await?
+    );
+    history_writer.commit().await?;
+
+    // Retry through the processor: advancing to Ready commits verification for
+    // this exact boot generation and consumes the one-shot NIC marker.
+    env.run_machine_state_controller_iteration_without_requeue()
+        .await;
+    let ready = mh.host().db_machine(&env.pool).await;
+    assert_eq!(ready.current_state(), &ManagedHostState::Ready);
+    assert_eq!(ready.pending_boot_interface_config_version(), None);
+    let observed = ready.status.boot_interface_status_observation.unwrap();
+    assert_eq!(observed.config_version, pending.version);
+    assert!(!observed.assumed);
+    assert!(ready.status.nic_firmware_baseline.is_none());
+    Ok(())
+}
+
 /// A pending desired version on an unassigned Ready host is fully owned by the
 /// state controller: it persists each convergence phase, repairs Redfish,
 /// restores lockdown, and only then records the exact desired version verified.

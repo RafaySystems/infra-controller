@@ -159,7 +159,7 @@ pub async fn find(
 }
 
 /// Settle only the reserved token and owner after a caller has established
-/// successful completion or local non-enqueue. Transport errors, timeouts,
+/// successful completion, a reply confirming the writer never ran, or local non-enqueue. Transport errors, timeouts,
 /// missing replies and inventory are never sufficient evidence. Returns false
 /// for a missing host, stale token/owner, or an already settled command.
 pub async fn settle(

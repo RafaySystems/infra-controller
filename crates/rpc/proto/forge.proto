@@ -11305,6 +11305,15 @@ message ScoutStreamApiBoundMessage {
     mlx_device.MlxDeviceConfigCompareResponse mlx_device_config_compare_response = 13;
     ScoutStreamAgentPingResponse scout_stream_agent_ping_response = 14;
   }
+
+  // Evidence for a requested MLX register write, gathered under the same
+  // hardware claim as the command. Older Scouts leave this absent.
+  oneof register_evidence {
+    // Identity at the writer, including when the vendor tool returned an error.
+    mlx_device.MlxDeviceInfo register_device = 15;
+    // Scout rejected the request before invoking the register writer.
+    google.protobuf.Empty register_write_skipped = 16;
+  }
 }
 
 // ScoutStreamScoutBoundMessage contains the requests from carbide-api
@@ -11315,6 +11324,15 @@ message ScoutStreamScoutBoundMessage {
   // specific request/response flow over the streaming connection. The
   // ScoutStreamApiBoundMessage provided the value which is populated here.
   common.UUID flow_uuid = 1;
+
+  // Present for register writes on a host with approved NIC settings. Scout must
+  // read each requested identifier at the actual device path before writing.
+  // If neither identifier is required individually, at least one must be valid.
+  message RegisterDeviceIdentity {
+    bool require_base_mac = 1;
+    bool require_base_guid = 2;
+  }
+  RegisterDeviceIdentity identify_register_device = 16;
 
   // For information about each message type, see the docstrings
   // associated with the corresponding type.
@@ -11340,6 +11358,8 @@ message ScoutStreamScoutBoundMessage {
 // and establish a connection to carbide-api.
 message ScoutStreamInitRequest {
   common.MachineId machine_id = 1;
+  // Scout can identify a register command's physical target under its hardware claim.
+  bool register_device_evidence_supported = 2;
 }
 
 // ScoutStreamShowConnectionsRequest is sent to request information

@@ -21,6 +21,7 @@ use carbide_instrument::{Instrumentation, Outcome};
 use carbide_uuid::machine::MachineId;
 use libmlx::profile::error::MlxProfileError;
 use rpc::forge::ScoutStreamApiBoundMessage;
+use rpc::forge::scout_stream_api_bound_message::RegisterEvidence;
 use rpc::protos::forge::{scout_stream_api_bound_message, scout_stream_scout_bound_message};
 use rpc::protos::mlx_device as mlx_device_pb;
 use tokio::sync::mpsc;
@@ -112,10 +113,12 @@ async fn run_scout_stream_loop(
 
     // Send initial request with machine_id.
     let init_request = ScoutStreamApiBoundMessage {
+        register_evidence: None,
         // Init doesn't take a flow_uuid.
         flow_uuid: None,
         payload: Some(scout_stream_api_bound_message::Payload::Init(
             rpc::protos::forge::ScoutStreamInitRequest {
+                register_device_evidence_supported: true,
                 machine_id: machine_id.into(),
             },
         )),
@@ -168,8 +171,10 @@ async fn run_scout_stream_loop(
                 flow_uuid,
                 machine_id,
                 request,
+                response.identify_register_device,
                 instrumentation,
-            );
+            )
+            .await;
 
             // And then send the response back to carbide-api.
             if let Err(e) = tx.send(payload).await {
@@ -188,17 +193,19 @@ async fn run_scout_stream_loop(
 
 // handle_scout_stream_api_bound_message routes incoming oneof-based requests
 // to the appropriate handler.
-fn handle_scout_stream_api_bound_message(
+async fn handle_scout_stream_api_bound_message(
     flow_uuid: uuid::Uuid,
     machine_id: MachineId,
     request: scout_stream_scout_bound_message::Payload,
+    identify_register_device: Option<scout_stream_scout_bound_message::RegisterDeviceIdentity>,
     instrumentation: &Instrumentation,
 ) -> ScoutStreamApiBoundMessage {
     tracing::info!(
         %flow_uuid,
         "[scout_stream] processing incoming request",
     );
-    match request {
+    let mut evidence = None;
+    let mut reply = match request {
         scout_stream_scout_bound_message::Payload::ScoutStreamAgentPingRequest(req) => {
             let response = handle_ping(machine_id, req);
             ScoutStreamApiBoundMessage::from_flow(
@@ -208,12 +215,18 @@ fn handle_scout_stream_api_bound_message(
         }
         scout_stream_scout_bound_message::Payload::MlxDeviceProfileSyncRequest(req) => {
             let device = req.device_id.clone();
-            let response = with_direct_mlx_access(&device, |access| {
-                mlx_device::handle_profile_sync(req, access, instrumentation)
-            })
-            .unwrap_or_else(|error| mlx_device_pb::MlxDeviceProfileSyncResponse {
-                reply: Some(mlx_device_pb::mlx_device_profile_sync_response::Reply::Error(error)),
-            });
+            let response =
+                with_register_access(&device, identify_register_device, &mut evidence, |access| {
+                    mlx_device::handle_profile_sync(req, access, instrumentation)
+                })
+                .await
+                .unwrap_or_else(|error| {
+                    mlx_device_pb::MlxDeviceProfileSyncResponse {
+                        reply: Some(
+                            mlx_device_pb::mlx_device_profile_sync_response::Reply::Error(error),
+                        ),
+                    }
+                });
             ScoutStreamApiBoundMessage::from_flow(
                 flow_uuid,
                 scout_stream_api_bound_message::Payload::MlxDeviceProfileSyncResponse(response),
@@ -333,14 +346,18 @@ fn handle_scout_stream_api_bound_message(
         }
         scout_stream_scout_bound_message::Payload::MlxDeviceConfigSetRequest(req) => {
             let device = req.device_id.clone();
-            let response = with_direct_mlx_access(&device, |access| {
-                mlx_device::handle_config_set(req, access, instrumentation)
-            })
-            .unwrap_or_else(|error| mlx_device_pb::MlxDeviceConfigSetResponse {
-                reply: Some(mlx_device_pb::mlx_device_config_set_response::Reply::Error(
-                    error,
-                )),
-            });
+            let response =
+                with_register_access(&device, identify_register_device, &mut evidence, |access| {
+                    mlx_device::handle_config_set(req, access, instrumentation)
+                })
+                .await
+                .unwrap_or_else(|error| {
+                    mlx_device_pb::MlxDeviceConfigSetResponse {
+                        reply: Some(mlx_device_pb::mlx_device_config_set_response::Reply::Error(
+                            error,
+                        )),
+                    }
+                });
             ScoutStreamApiBoundMessage::from_flow(
                 flow_uuid,
                 scout_stream_api_bound_message::Payload::MlxDeviceConfigSetResponse(response),
@@ -348,12 +365,18 @@ fn handle_scout_stream_api_bound_message(
         }
         scout_stream_scout_bound_message::Payload::MlxDeviceConfigSyncRequest(req) => {
             let device = req.device_id.clone();
-            let response = with_direct_mlx_access(&device, |access| {
-                mlx_device::handle_config_sync(req, access, instrumentation)
-            })
-            .unwrap_or_else(|error| mlx_device_pb::MlxDeviceConfigSyncResponse {
-                reply: Some(mlx_device_pb::mlx_device_config_sync_response::Reply::Error(error)),
-            });
+            let response =
+                with_register_access(&device, identify_register_device, &mut evidence, |access| {
+                    mlx_device::handle_config_sync(req, access, instrumentation)
+                })
+                .await
+                .unwrap_or_else(|error| {
+                    mlx_device_pb::MlxDeviceConfigSyncResponse {
+                        reply: Some(
+                            mlx_device_pb::mlx_device_config_sync_response::Reply::Error(error),
+                        ),
+                    }
+                });
             ScoutStreamApiBoundMessage::from_flow(
                 flow_uuid,
                 scout_stream_api_bound_message::Payload::MlxDeviceConfigSyncResponse(response),
@@ -372,40 +395,93 @@ fn handle_scout_stream_api_bound_message(
                 scout_stream_api_bound_message::Payload::MlxDeviceConfigCompareResponse(response),
             )
         }
+    };
+    reply.register_evidence = evidence;
+    reply
+}
+
+/// Identify a managed register writer at the exact caller-supplied PCI or MST
+/// path. Keep its direct claim from the bounded lookup through the register write.
+async fn with_register_access<T>(
+    device: &str,
+    identify: Option<scout_stream_scout_bound_message::RegisterDeviceIdentity>,
+    evidence: &mut Option<RegisterEvidence>,
+    handle: impl FnOnce(&mut DirectMlxAccess) -> Result<T, mlx_device_pb::MlxDeviceStreamError>,
+) -> Result<T, mlx_device_pb::MlxDeviceStreamError> {
+    let Some(required) = identify else {
+        return with_direct_mlx_access(device, handle)?;
+    };
+    *evidence = Some(RegisterEvidence::RegisterWriteSkipped(()));
+    let mut access = acquire_access(device)?;
+    let mut info = match libmlx::device::discovery::discover_device_bounded(device).await {
+        Ok(info) => info,
+        Err(error) => {
+            access.observe_error(&error);
+            finish_access(device, access)?;
+            return Err(stream_error(error));
+        }
+    };
+    use carbide_libmlx_model::device::identity::MlxDeviceSelector;
+    info.base_mac = info
+        .base_mac
+        .filter(|mac| MlxDeviceSelector::Mac(*mac).validate().is_ok());
+    info.base_guid = info
+        .base_guid
+        .filter(|guid| MlxDeviceSelector::Guid(guid.clone()).validate().is_ok());
+    if (required.require_base_mac && info.base_mac.is_none())
+        || (required.require_base_guid && info.base_guid.is_none())
+        || (info.base_mac.is_none() && info.base_guid.is_none())
+    {
+        finish_access(device, access)?;
+        return Err(stream_error(
+            "register target is missing a base MAC or GUID required by the saved NIC approvals",
+        ));
+    }
+    let response = handle(&mut access);
+    // A decoded request can still be rejected before running the tool.
+    // A vendor failure after dispatch retains the identified device.
+    if response.is_ok() {
+        *evidence = Some(RegisterEvidence::RegisterDevice(info.into()));
+    }
+    finish_access(device, access)?;
+    response
+}
+
+fn stream_error(message: impl std::fmt::Display) -> mlx_device_pb::MlxDeviceStreamError {
+    mlx_device_pb::MlxDeviceStreamError {
+        status: mlx_device_pb::MlxDeviceStreamErrorStatus::Internal.into(),
+        message: message.to_string(),
     }
 }
 
-// These handlers are synchronous: cancellation cannot drop their claim midway
-// through a command. Finish only after the handler has inspected typed errors.
+fn acquire_access(device: &str) -> Result<DirectMlxAccess, mlx_device_pb::MlxDeviceStreamError> {
+    let config = libmlx::firmware::operation::SupervisorConfig::from_env().map_err(stream_error)?;
+    DirectMlxAccess::acquire(&config, device).map_err(stream_error)
+}
+
+fn finish_access(
+    device: &str,
+    access: DirectMlxAccess,
+) -> Result<(), mlx_device_pb::MlxDeviceStreamError> {
+    match access.finish() {
+        Ok(()) => Ok(()),
+        Err(DirectMlxAccessError::Release(error)) => {
+            tracing::warn!(device_id = device, %error, "direct MLX command completed but claim release failed");
+            Ok(())
+        }
+        Err(error) => Err(stream_error(error)),
+    }
+}
+
+/// Finish after the handler has inspected the typed tool result.
 fn with_direct_mlx_access<T>(
     device: &str,
     handle: impl FnOnce(&mut DirectMlxAccess) -> T,
 ) -> Result<T, mlx_device_pb::MlxDeviceStreamError> {
-    let run = || {
-        let config = libmlx::firmware::operation::SupervisorConfig::from_env()
-            .map_err(|error| error.to_string())?;
-        let mut access =
-            DirectMlxAccess::acquire(&config, device).map_err(|error| error.to_string())?;
-        let response = handle(&mut access);
-        match access.finish() {
-            Ok(()) => {}
-            Err(DirectMlxAccessError::Release(error)) => {
-                // The command has stopped. Losing its response could make
-                // the caller repeat a mutation that already succeeded.
-                tracing::warn!(
-                    device_id = device,
-                    error = %error,
-                    "direct MLX command completed but claim release failed",
-                );
-            }
-            Err(error) => return Err(error.to_string()),
-        }
-        Ok(response)
-    };
-    run().map_err(|message| mlx_device_pb::MlxDeviceStreamError {
-        status: mlx_device_pb::MlxDeviceStreamErrorStatus::Internal.into(),
-        message,
-    })
+    let mut access = acquire_access(device)?;
+    let response = handle(&mut access);
+    finish_access(device, access)?;
+    Ok(response)
 }
 
 // handle_ping handles a scout stream agent ping
@@ -441,7 +517,10 @@ mod tests {
 
     /// Give each exact test its own environment and private claim directory.
     /// The parent checks the child result; only the child runs the test body.
-    async fn isolated_stream_test_directory(test_name: &str) -> Option<PathBuf> {
+    async fn isolated_stream_test_directory(
+        test_name: &str,
+        with_device_query: bool,
+    ) -> Option<PathBuf> {
         if let Some(directory) = std::env::var_os(CHILD_DIRECTORY) {
             return Some(directory.into());
         }
@@ -458,7 +537,28 @@ mod tests {
         fs::create_dir(directory.path().join("tools")).unwrap();
         let log_path = directory.path().join("child.log");
         let log = fs::File::create(&log_path).unwrap();
-        let mut child = Command::new(std::env::current_exe().unwrap())
+        let executable = std::env::current_exe().unwrap();
+        // Only the card identification test runs a bounded device query, which
+        // needs the firmware supervisor installed beside the child executable.
+        let bin = if with_device_query {
+            let deps = executable.parent().unwrap();
+            let bin = tempfile::tempdir_in(deps).unwrap();
+            fs::hard_link(&executable, bin.path().join("scout")).unwrap();
+            let helper = deps
+                .ancestors()
+                .nth(4)
+                .unwrap()
+                .join("mlx-firmware-supervisor");
+            fs::hard_link(helper, bin.path().join("mlx-firmware-supervisor"))
+                .expect("build the firmware supervisor before running Scout tests");
+            Some(bin)
+        } else {
+            None
+        };
+        let child_scout = bin
+            .as_ref()
+            .map_or(executable, |dir| dir.path().join("scout"));
+        let mut child = Command::new(child_scout)
             .args(["--exact", test_name, "--nocapture"])
             .env(CHILD_DIRECTORY, directory.path())
             .env(
@@ -501,6 +601,7 @@ mod tests {
     async fn occupied_claim_blocks_admin_stream_lock_before_tool_execution() {
         let Some(directory) = isolated_stream_test_directory(
             "stream::tests::occupied_claim_blocks_admin_stream_lock_before_tool_execution",
+            false,
         )
         .await
         else {
@@ -543,8 +644,10 @@ exit 1
             flow_uuid,
             machine_id,
             request.clone(),
+            None,
             &carbide_instrument::Instrumentation::noop(),
-        );
+        )
+        .await;
 
         assert_eq!(response.flow_uuid, Some(flow_uuid.into()));
         let Some(scout_stream_api_bound_message::Payload::MlxDeviceLockdownResponse(response)) =
@@ -575,8 +678,10 @@ exit 1
             flow_uuid,
             machine_id,
             request,
+            None,
             &carbide_instrument::Instrumentation::noop(),
-        );
+        )
+        .await;
         assert_eq!(response.flow_uuid, Some(flow_uuid.into()));
         let Some(scout_stream_api_bound_message::Payload::MlxDeviceLockdownResponse(response)) =
             response.payload
@@ -602,12 +707,119 @@ exit 1
         assert!(!marker.exists());
     }
 
+    /// Scout must identify and mutate the same raw MST locator under one
+    /// hardware claim. An unusable lookup must not enter the register handler.
+    #[tokio::test]
+    async fn register_target_is_observed_under_the_writers_claim() {
+        let Some(directory) = isolated_stream_test_directory(
+            "stream::tests::register_target_is_observed_under_the_writers_claim",
+            true,
+        )
+        .await
+        else {
+            return;
+        };
+        let locator = "/dev/mst/mt4129_pciconf0";
+        let tool = directory.join("tools/mlxfwmanager");
+        fs::write(&tool, r#"#!/bin/sh
+test -f "$MLX_FIRMWARE_STATE_DIRECTORY/mutation.json" || exit 2
+test "$1" = "--dev" && test "$2" = "/dev/mst/mt4129_pciconf0" || exit 3
+if test -f "$SCOUT_STREAM_CLAIM_TEST_DIRECTORY/identify"; then
+  printf '%s' '<Devices><Device pciName="/dev/mst/mt4129_pciconf0" type="ConnectX7"><GUIDs Base_Guid="0011223344556677"/><MACs Base_Mac="000000000000"/></Device></Devices>'
+else
+  printf '%s' '<Devices><Device pciName="/dev/mst/mt4129_pciconf0" type="ConnectX7"/></Devices>'
+fi
+"#).unwrap();
+        fs::set_permissions(tool, fs::Permissions::from_mode(0o700)).unwrap();
+        let mut evidence = None;
+        let guid = scout_stream_scout_bound_message::RegisterDeviceIdentity {
+            require_base_mac: false,
+            require_base_guid: true,
+        };
+        let err = with_register_access::<()>(locator, Some(guid), &mut evidence, |_| {
+            panic!("unknown target reached writer")
+        })
+        .await
+        .unwrap_err();
+        assert!(
+            err.message.contains("required by the saved NIC approvals"),
+            "{}",
+            err.message
+        );
+        assert!(matches!(
+            evidence,
+            Some(RegisterEvidence::RegisterWriteSkipped(()))
+        ));
+
+        fs::write(directory.join("identify"), "").unwrap();
+        // A MAC-only legacy approval on the same host also needs a comparable MAC.
+        let mixed = scout_stream_scout_bound_message::RegisterDeviceIdentity {
+            require_base_mac: true,
+            ..guid
+        };
+        assert!(
+            with_register_access::<()>(locator, Some(mixed), &mut evidence, |_| panic!(
+                "missing MAC reached writer"
+            ))
+            .await
+            .is_err()
+        );
+        assert!(matches!(
+            evidence,
+            Some(RegisterEvidence::RegisterWriteSkipped(()))
+        ));
+        with_register_access(locator, Some(guid), &mut evidence, |_| {
+            assert!(directory.join("state/mutation.json").is_file());
+            Ok(())
+        })
+        .await
+        .unwrap();
+        let Some(RegisterEvidence::RegisterDevice(device)) = evidence else {
+            panic!("missing register target")
+        };
+        assert_eq!(device.pci_name, locator);
+        assert_eq!(device.base_guid.as_deref(), Some("0011223344556677"));
+        assert!(device.base_mac.is_empty());
+        // Exercise the actual dispatcher and writer validation. Discovering the
+        // card cannot turn an unknown registry into an uncertain register write.
+        let rejected = handle_scout_stream_api_bound_message(
+            uuid::Uuid::new_v4(),
+            "fm100ht038bg3qsho433vkg684heguv282qaggmrsh2ugn1qk096n2c6hcg"
+                .parse()
+                .unwrap(),
+            scout_stream_scout_bound_message::Payload::MlxDeviceConfigSetRequest(
+                mlx_device_pb::MlxDeviceConfigSetRequest {
+                    device_id: locator.into(),
+                    registry_name: "unknown-registry".into(),
+                    assignments: vec![],
+                },
+            ),
+            Some(guid),
+            &Instrumentation::noop(),
+        )
+        .await;
+        assert!(matches!(
+            rejected.register_evidence,
+            Some(RegisterEvidence::RegisterWriteSkipped(()))
+        ));
+        let Some(scout_stream_api_bound_message::Payload::MlxDeviceConfigSetResponse(response)) =
+            rejected.payload
+        else {
+            panic!("wrong response to ConfigSet");
+        };
+        assert!(
+            matches!(response.reply, Some(mlx_device_pb::mlx_device_config_set_response::Reply::Error(e)) if e.message.contains("config registry not found"))
+        );
+        assert!(!directory.join("state/mutation.json").exists());
+    }
+
     /// A failed unlink cannot replace a completed handler's success response
     /// with an error that could prompt the caller to repeat its mutation.
     #[tokio::test]
     async fn claim_release_failure_preserves_completed_stream_response() {
         let Some(directory) = isolated_stream_test_directory(
             "stream::tests::claim_release_failure_preserves_completed_stream_response",
+            false,
         )
         .await
         else {

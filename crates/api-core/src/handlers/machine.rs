@@ -1058,6 +1058,43 @@ pub(crate) async fn admin_force_delete_machine(
             id: host_machine_id.to_string(),
         })?;
 
+        if host_machine.status.nic_firmware_baseline.is_some()
+            && let Some(dispatch) = host_machine
+                .status
+                .hardware_dispatch
+                .as_ref()
+                .filter(|d| d.is_pending())
+        {
+            return Err(CarbideError::FailedPrecondition(format!(
+                "cannot delete host {} while hardware command {} is unresolved",
+                host_machine.id, dispatch.token
+            ))
+            .into());
+        }
+        let retired = matches!(
+            host_machine.current_state(),
+            ManagedHostState::Decommissioning {
+                decommissioning_state: model::machine::DecommissioningState::Decommissioned,
+            }
+        );
+        let active = matches!(host_machine.current_state(), ManagedHostState::NicFirmwareUpdating { operation }
+            if !matches!(operation.phase, model::machine::nic_firmware::NicFirmwarePhase::Failed { .. }));
+        if active
+            || (!retired
+                && host_machine
+                    .status
+                    .nic_firmware_baseline
+                    .as_ref()
+                    .is_some_and(|baseline| {
+                        baseline.qualification_required || !baseline.restoration_targets.is_empty()
+                    }))
+        {
+            return Err(CarbideError::FailedPrecondition(format!(
+                "cannot delete host {} until its NIC firmware operation and restoration are reconciled",
+                host_machine.id
+            )).into());
+        }
+
         if host_machine.config.instance_type_id.is_some()
             && !request.allow_delete_with_instance_type
         {

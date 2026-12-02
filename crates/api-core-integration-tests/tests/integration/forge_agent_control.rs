@@ -223,7 +223,7 @@ async fn waiting_for_scout_upgrade_returns_task_without_cleanup_timestamp(pool: 
 
 #[sqlx_test]
 async fn assigned_waiting_for_scout_upgrade_returns_task(pool: PgPool) {
-    let TestContext { mh, .. } = init(pool).await;
+    let TestContext { env, mh, .. } = init(pool).await;
     let upgrade_task_id = uuid::Uuid::new_v4().to_string();
     let task_json = serde_json::json!({
         "upgrade_task_id": &upgrade_task_id,
@@ -258,7 +258,23 @@ async fn assigned_waiting_for_scout_upgrade_returns_task(pool: PgPool) {
     })
     .await;
 
-    let response = mh.host.forge_agent_control().await;
+    // Delivery uses Scout's authenticated host identity and preserves the
+    // original lowercase component spelling in a previously saved task.
+    let mut request = tonic::Request::new(rpc::forge::ForgeAgentControlRequest {
+        machine_id: Some(mh.host.id.into()),
+        nic_firmware_site_cache_supported: false,
+    });
+    let mut auth = carbide_api_core::AuthContext::default();
+    auth.principals.push(
+        carbide_authn::middleware::Principal::SpiffeMachineIdentifier(mh.host.id.to_string()),
+    );
+    request.extensions_mut().insert(auth);
+    let response = env
+        .api()
+        .forge_agent_control(request)
+        .await
+        .unwrap()
+        .into_inner();
     let Some(Action::FirmwareUpgrade(firmware_upgrade)) = response.action else {
         panic!("expected typed firmware upgrade action");
     };
