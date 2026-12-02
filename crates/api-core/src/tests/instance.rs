@@ -1992,7 +1992,6 @@ async fn test_bootingwithdiscoveryimage_delay(_: PgPoolOptions, options: PgConne
             .is_none(),
         "State is not changed. The reboot counter should only increased once state changed"
     );
-    tokio::time::sleep(Duration::from_secs(2)).await;
 
     let host = mh.host().db_machine(&env.pool).await;
 
