@@ -313,20 +313,20 @@ async fn test_pxe_host(pool: sqlx::PgPool) {
     )
     .await;
 
-    let instructions = get_pxe_instructions(
-        &env,
-        host_interface_id,
-        rpc::forge::MachineArchitecture::X86,
-        None,
-    )
-    .await;
-    assert!(instructions.pxe_script.contains("x86_64/scout.efi"));
-    assert!(
-        instructions
-            .pxe_script
-            .contains("ds=nocloud;s=${scout-cloudinit-url}"),
-        "a host booting Scout should be given the discovery cloud-init datasource"
-    );
+    for (arch, kernel) in [
+        (rpc::forge::MachineArchitecture::X86, "x86_64/scout.efi"),
+        (rpc::forge::MachineArchitecture::Arm, "aarch64/scout.efi"),
+    ] {
+        let instructions = get_pxe_instructions(&env, host_interface_id, arch, None).await;
+        let script = instructions.pxe_script;
+        assert!(script.contains(kernel), "{arch:?}: {script}");
+        assert!(
+            script.contains(
+                "server_uri=[api_url] pxe_uri=${nico-service-url} ds=nocloud;s=${scout-cloudinit-url}"
+            ),
+            "{arch:?}: {script}"
+        );
+    }
 
     move_machine_to_needed_state(
         host_id.into(),
