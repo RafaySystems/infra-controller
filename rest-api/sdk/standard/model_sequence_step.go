@@ -219,9 +219,9 @@ func (o *SequenceStep) UnsetRetry() {
 	o.Retry.Unset()
 }
 
-// GetPreOperation returns the PreOperation field value if set, zero value otherwise.
+// GetPreOperation returns the PreOperation field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *SequenceStep) GetPreOperation() []ActionConfig {
-	if o == nil || IsNil(o.PreOperation) {
+	if o == nil {
 		var ret []ActionConfig
 		return ret
 	}
@@ -275,9 +275,9 @@ func (o *SequenceStep) SetMainOperation(v ActionConfig) {
 	o.MainOperation = v
 }
 
-// GetPostOperation returns the PostOperation field value if set, zero value otherwise.
+// GetPostOperation returns the PostOperation field value if set, zero value otherwise (both if not set or set to explicit null).
 func (o *SequenceStep) GetPostOperation() []ActionConfig {
-	if o == nil || IsNil(o.PostOperation) {
+	if o == nil {
 		var ret []ActionConfig
 		return ret
 	}
@@ -360,11 +360,11 @@ func (o SequenceStep) ToMap() (map[string]interface{}, error) {
 	if o.Retry.IsSet() {
 		toSerialize["retry"] = o.Retry.Get()
 	}
-	if !IsNil(o.PreOperation) {
+	if o.PreOperation != nil {
 		toSerialize["preOperation"] = o.PreOperation
 	}
 	toSerialize["mainOperation"] = o.MainOperation
-	if !IsNil(o.PostOperation) {
+	if o.PostOperation != nil {
 		toSerialize["postOperation"] = o.PostOperation
 	}
 	if !IsNil(o.DelayAfter) {

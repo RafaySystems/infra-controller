@@ -739,7 +739,6 @@ API GET /v2/org/{org}/nico/dpu-extension-service added `#/components/schemas/Dpu
 API GET /v2/org/{org}/nico/dpu-extension-service response property `items/dpuTarget` list-of-types was widened by adding types `null` to media type `application/json` of response `200`
 API GET /v2/org/{org}/nico/dpu-extension-service/{dpuExtensionServiceId} added `#/components/schemas/DpuExtensionServiceVersionInfo, subschema #2` to the `versionInfo` response property `oneOf` list for the response status `200`
 API GET /v2/org/{org}/nico/dpu-extension-service/{dpuExtensionServiceId} response property `dpuTarget` list-of-types was widened by adding types `null` to media type `application/json` of response `200`
-API GET /v2/org/{org}/nico/dpu-extension-service/{dpuExtensionServiceId}/version/{version} the response property `observability` became nullable for the status `200`
 API GET /v2/org/{org}/nico/dpu/{dpuMachineId} added `#/components/schemas/DpuInterfaceConfig, subschema #2` to the `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/adminInterface` response property `oneOf` list for the response status `200`
 API GET /v2/org/{org}/nico/dpu/{dpuMachineId} added `#/components/schemas/InterfaceNetworkSecurityGroupConfig, subschema #2` to the `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/tenantInterfaces/items/networkSecurityGroup` response property `oneOf` list for the response status `200`
 API GET /v2/org/{org}/nico/dpu/{dpuMachineId} added `#/components/schemas/ManagedHostNetworkConfig, subschema #2` to the `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/managedHostConfig` response property `oneOf` list for the response status `200`
@@ -994,3 +993,138 @@ API POST /v2/org/{org}/nico/dpu-extension-service removed the enum value `AllAct
 API POST /v2/org/{org}/nico/dpu-extension-service removed the enum value `Primary` of the request property `dpuTarget`
 API POST /v2/org/{org}/nico/dpu-extension-service the request property `credentials/password` became not nullable
 API POST /v2/org/{org}/nico/dpu-extension-service the request property `credentials/username` became not nullable
+
+# v2.5 servers can send null for these response properties; tighten once v2.5 is EOL.
+API GET /v2/org/{org}/nico/audit the response property `items/body` became nullable for the status `200`
+API GET /v2/org/{org}/nico/audit the response property `items/extraData` became nullable for the status `200`
+API GET /v2/org/{org}/nico/audit/{auditEntryId} the response property `body` became nullable for the status `200`
+API GET /v2/org/{org}/nico/audit/{auditEntryId} the response property `extraData` became nullable for the status `200`
+API GET /v2/org/{org}/nico/domain/nvlink the response property `items/components/items/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/domain/nvlink/{id} the response property `components/items/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/anycastSitePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/denyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/deprecatedDenyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/dhcpServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/routeServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/siteFabricPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu the response property `items/dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/tenantInterfaces` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu-extension-service the response property `items/activeVersions` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu-extension-service/{dpuExtensionServiceId} the response property `activeVersions` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/anycastSitePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/denyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/deprecatedDenyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/dhcpServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/routeServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/siteFabricPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/dpu/{dpuMachineId} the response property `dpuNetworkConfig/oneOf[subschema #1: DpuNetworkConfig]/tenantInterfaces` became nullable for the status `200`
+API GET /v2/org/{org}/nico/expected-machine the response property `items/sku/associatedMachineIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/expected-machine/{expectedMachineId} the response property `sku/associatedMachineIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/instance the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/instance the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/instance/{instanceId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/instance/{instanceId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/ipblock the response property `items/usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/ipblock/{ipBlockId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/ipblock/{ipBlockId}/derived the response property `items/usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine the response property `items/machineInterfaces/items/ipAddresses` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId} the response property `machineInterfaces/items/ipAddresses` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/anycastSitePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/denyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/deprecatedDenyPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/dhcpServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/routeServers` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/siteFabricPrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/dpuNetworkConfig/tenantInterfaces` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/interfaces` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/dpu the response property `items/softwareComponents` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/health-report the response property `items/alerts` became nullable for the status `200`
+API GET /v2/org/{org}/nico/machine/{machineId}/health-report the response property `items/successes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack the response property `items/components/items/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/{id} the response property `components/items/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/{id}/health-report the response property `items/alerts` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/{id}/health-report the response property `items/successes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/{id}/validation the response property `diffs/items/actual/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/{id}/validation the response property `diffs/items/expected/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/validation the response property `diffs/items/actual/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/rack/validation the response property `diffs/items/expected/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `allowedAudiences` became nullable for the status `200`
+API GET /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `signingKeys` became nullable for the status `200`
+API GET /v2/org/{org}/nico/sku the response property `items/associatedMachineIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/sku/{skuId} the response property `associatedMachineIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/subnet the response property `items/usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/subnet/{subnetId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps/items/mainOperation/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps/items/postOperation/items/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps/items/postOperation` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps/items/preOperation/items/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps/items/preOperation` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule the response property `items/ruleDefinition/steps` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps/items/mainOperation/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps/items/postOperation/items/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps/items/postOperation` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps/items/preOperation/items/parameters` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps/items/preOperation` became nullable for the status `200`
+API GET /v2/org/{org}/nico/task/rule/{id} the response property `ruleDefinition/steps` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tenant/instance-type/stats the response property `items/instanceTypes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray the response property `items/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/{id} the response property `bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/{id}/health-report the response property `items/alerts` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/{id}/health-report the response property `items/successes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/{id}/validation the response property `diffs/items/actual/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/{id}/validation the response property `diffs/items/expected/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/validation the response property `diffs/items/actual/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/tray/validation the response property `diffs/items/expected/bmcs` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc-prefix the response property `items/usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc-prefix/{vpcPrefixId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc/{vpcId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API GET /v2/org/{org}/nico/vpc/{vpcId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/dpu-extension-service/{dpuExtensionServiceId} the response property `activeVersions` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/expected-machine/{expectedMachineId} the response property `sku/associatedMachineIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/expected-machine/batch the response property `items/sku/associatedMachineIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/instance/{instanceId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/instance/{instanceId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/ipblock/{ipBlockId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/machine/{machineId} the response property `machineInterfaces/items/ipAddresses` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/sku/{skuId} the response property `associatedMachineIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/subnet/{subnetId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/vpc-prefix/{vpcPrefixId} the response property `usageStats/availablePrefixes` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/vpc/{vpcId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/vpc/{vpcId} the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/vpc/{vpcId}/virtualization the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `200`
+API PATCH /v2/org/{org}/nico/vpc/{vpcId}/virtualization the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `200`
+API POST /v2/org/{org}/nico/dpu-extension-service the response property `activeVersions` became nullable for the status `201`
+API POST /v2/org/{org}/nico/expected-machine the response property `sku/associatedMachineIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/expected-machine/batch the response property `items/sku/associatedMachineIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/instance the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/instance the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/instance/batch the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/instance/batch the response property `items/networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/ipblock the response property `usageStats/availablePrefixes` became nullable for the status `201`
+API POST /v2/org/{org}/nico/sku the response property `associatedMachineIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/subnet the response property `usageStats/availablePrefixes` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps/items/mainOperation/parameters` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps/items/postOperation/items/parameters` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps/items/postOperation` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps/items/preOperation/items/parameters` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps/items/preOperation` became nullable for the status `201`
+API POST /v2/org/{org}/nico/task/rule the response property `ruleDefinition/steps` became nullable for the status `201`
+API POST /v2/org/{org}/nico/vpc the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/relatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/vpc the response property `networkSecurityGroupPropagationDetails/oneOf[subschema #1: NetworkSecurityGroupPropagationDetails]/unpropagatedInstanceIds` became nullable for the status `201`
+API POST /v2/org/{org}/nico/vpc-prefix the response property `usageStats/availablePrefixes` became nullable for the status `201`
+API PUT /v2/org/{org}/nico/expected-machine/all the response property `items/sku/associatedMachineIds` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/firmware-config/host the response property `components/items/firmware/items/artifacts` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/firmware-config/host the response property `components/items/firmware/items/artifacts` became nullable for the status `201`
+API PUT /v2/org/{org}/nico/firmware-config/host the response property `components/items/firmware` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/firmware-config/host the response property `components/items/firmware` became nullable for the status `201`
+API PUT /v2/org/{org}/nico/machine/{machineId}/health-report the response property `alerts` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/machine/{machineId}/health-report the response property `successes` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/rack/{id}/health-report the response property `alerts` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/rack/{id}/health-report the response property `successes` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `allowedAudiences` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `allowedAudiences` became nullable for the status `201`
+API PUT /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `signingKeys` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/site/{siteID}/tenant-identity/config the response property `signingKeys` became nullable for the status `201`
+API PUT /v2/org/{org}/nico/tray/{id}/health-report the response property `alerts` became nullable for the status `200`
+API PUT /v2/org/{org}/nico/tray/{id}/health-report the response property `successes` became nullable for the status `200`

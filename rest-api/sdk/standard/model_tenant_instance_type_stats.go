@@ -130,6 +130,7 @@ func (o *TenantInstanceTypeStats) SetOrgDisplayName(v string) {
 }
 
 // GetInstanceTypes returns the InstanceTypes field value
+// If the value is explicit nil, the zero value for []InstanceTypeStats will be returned
 func (o *TenantInstanceTypeStats) GetInstanceTypes() []InstanceTypeStats {
 	if o == nil {
 		var ret []InstanceTypeStats
@@ -142,7 +143,7 @@ func (o *TenantInstanceTypeStats) GetInstanceTypes() []InstanceTypeStats {
 // GetInstanceTypesOk returns a tuple with the InstanceTypes field value
 // and a boolean to check if the value has been set.
 func (o *TenantInstanceTypeStats) GetInstanceTypesOk() ([]InstanceTypeStats, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.InstanceTypes) {
 		return nil, false
 	}
 	return o.InstanceTypes, true
@@ -178,7 +179,6 @@ func (o *TenantInstanceTypeStats) UnmarshalJSON(data []byte) (err error) {
 		"id",
 		"org",
 		"orgDisplayName",
-		"instanceTypes",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -193,6 +193,9 @@ func (o *TenantInstanceTypeStats) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["instanceTypes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "instanceTypes")
 	}
 
 	varTenantInstanceTypeStats := _TenantInstanceTypeStats{}

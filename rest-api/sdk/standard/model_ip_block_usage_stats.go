@@ -109,6 +109,7 @@ func (o *IpBlockUsageStats) SetAcquiredIPs(v uint64) {
 }
 
 // GetAvailablePrefixes returns the AvailablePrefixes field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *IpBlockUsageStats) GetAvailablePrefixes() []string {
 	if o == nil {
 		var ret []string
@@ -121,7 +122,7 @@ func (o *IpBlockUsageStats) GetAvailablePrefixes() []string {
 // GetAvailablePrefixesOk returns a tuple with the AvailablePrefixes field value
 // and a boolean to check if the value has been set.
 func (o *IpBlockUsageStats) GetAvailablePrefixesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.AvailablePrefixes) {
 		return nil, false
 	}
 	return o.AvailablePrefixes, true
@@ -205,7 +206,6 @@ func (o *IpBlockUsageStats) UnmarshalJSON(data []byte) (err error) {
 	requiredProperties := []string{
 		"availableIPs",
 		"acquiredIPs",
-		"availablePrefixes",
 		"availableSmallestPrefixes",
 		"acquiredPrefixes",
 	}
@@ -222,6 +222,9 @@ func (o *IpBlockUsageStats) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["availablePrefixes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "availablePrefixes")
 	}
 
 	varIpBlockUsageStats := _IpBlockUsageStats{}

@@ -267,6 +267,7 @@ func (o *DpuMachine) SetDmiData(v MachineDMIData) {
 }
 
 // GetInterfaces returns the Interfaces field value
+// If the value is explicit nil, the zero value for []DpuMachineInterface will be returned
 func (o *DpuMachine) GetInterfaces() []DpuMachineInterface {
 	if o == nil {
 		var ret []DpuMachineInterface
@@ -279,7 +280,7 @@ func (o *DpuMachine) GetInterfaces() []DpuMachineInterface {
 // GetInterfacesOk returns a tuple with the Interfaces field value
 // and a boolean to check if the value has been set.
 func (o *DpuMachine) GetInterfacesOk() ([]DpuMachineInterface, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Interfaces) {
 		return nil, false
 	}
 	return o.Interfaces, true
@@ -291,6 +292,7 @@ func (o *DpuMachine) SetInterfaces(v []DpuMachineInterface) {
 }
 
 // GetSoftwareComponents returns the SoftwareComponents field value
+// If the value is explicit nil, the zero value for []DpuMachineSoftwareComponent will be returned
 func (o *DpuMachine) GetSoftwareComponents() []DpuMachineSoftwareComponent {
 	if o == nil {
 		var ret []DpuMachineSoftwareComponent
@@ -303,7 +305,7 @@ func (o *DpuMachine) GetSoftwareComponents() []DpuMachineSoftwareComponent {
 // GetSoftwareComponentsOk returns a tuple with the SoftwareComponents field value
 // and a boolean to check if the value has been set.
 func (o *DpuMachine) GetSoftwareComponentsOk() ([]DpuMachineSoftwareComponent, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.SoftwareComponents) {
 		return nil, false
 	}
 	return o.SoftwareComponents, true
@@ -527,8 +529,6 @@ func (o *DpuMachine) UnmarshalJSON(data []byte) (err error) {
 		"siteId",
 		"hostMachineId",
 		"dpuAgentVersion",
-		"interfaces",
-		"softwareComponents",
 		"labels",
 		"state",
 		"dpuNetworkConfig",
@@ -553,6 +553,12 @@ func (o *DpuMachine) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["dmiData"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "dmiData")
+	}
+	if _, exists := allProperties["interfaces"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "interfaces")
+	}
+	if _, exists := allProperties["softwareComponents"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "softwareComponents")
 	}
 	if _, exists := allProperties["health"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "health")

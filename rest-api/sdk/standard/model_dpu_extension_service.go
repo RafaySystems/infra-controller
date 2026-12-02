@@ -341,6 +341,7 @@ func (o *DpuExtensionService) SetVersionInfo(v DpuExtensionServiceVersionInfo) {
 }
 
 // GetActiveVersions returns the ActiveVersions field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuExtensionService) GetActiveVersions() []string {
 	if o == nil {
 		var ret []string
@@ -353,7 +354,7 @@ func (o *DpuExtensionService) GetActiveVersions() []string {
 // GetActiveVersionsOk returns a tuple with the ActiveVersions field value
 // and a boolean to check if the value has been set.
 func (o *DpuExtensionService) GetActiveVersionsOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.ActiveVersions) {
 		return nil, false
 	}
 	return o.ActiveVersions, true
@@ -499,7 +500,6 @@ func (o *DpuExtensionService) UnmarshalJSON(data []byte) (err error) {
 		"deploymentType",
 		"siteId",
 		"tenantId",
-		"activeVersions",
 		"status",
 		"statusHistory",
 		"created",
@@ -530,6 +530,9 @@ func (o *DpuExtensionService) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["versionInfo"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "versionInfo")
+	}
+	if _, exists := allProperties["activeVersions"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "activeVersions")
 	}
 
 	varDpuExtensionService := _DpuExtensionService{}

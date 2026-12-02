@@ -165,6 +165,7 @@ func (o *CredentialRotationStatus) SetQuarantined(v uint64) {
 }
 
 // GetQuarantinedDeviceMacs returns the QuarantinedDeviceMacs field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *CredentialRotationStatus) GetQuarantinedDeviceMacs() []string {
 	if o == nil {
 		var ret []string
@@ -177,7 +178,7 @@ func (o *CredentialRotationStatus) GetQuarantinedDeviceMacs() []string {
 // GetQuarantinedDeviceMacsOk returns a tuple with the QuarantinedDeviceMacs field value
 // and a boolean to check if the value has been set.
 func (o *CredentialRotationStatus) GetQuarantinedDeviceMacsOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.QuarantinedDeviceMacs) {
 		return nil, false
 	}
 	return o.QuarantinedDeviceMacs, true
@@ -302,7 +303,6 @@ func (o *CredentialRotationStatus) UnmarshalJSON(data []byte) (err error) {
 		"converged",
 		"pending",
 		"quarantined",
-		"quarantinedDeviceMacs",
 		"complete",
 	}
 
@@ -318,6 +318,9 @@ func (o *CredentialRotationStatus) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["quarantinedDeviceMacs"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "quarantinedDeviceMacs")
 	}
 	if _, exists := allProperties["started"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "started")

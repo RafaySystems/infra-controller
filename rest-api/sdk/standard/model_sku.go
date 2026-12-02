@@ -193,6 +193,7 @@ func (o *Sku) SetDeviceType(v string) {
 }
 
 // GetAssociatedMachineIds returns the AssociatedMachineIds field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *Sku) GetAssociatedMachineIds() []string {
 	if o == nil {
 		var ret []string
@@ -205,7 +206,7 @@ func (o *Sku) GetAssociatedMachineIds() []string {
 // GetAssociatedMachineIdsOk returns a tuple with the AssociatedMachineIds field value
 // and a boolean to check if the value has been set.
 func (o *Sku) GetAssociatedMachineIdsOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.AssociatedMachineIds) {
 		return nil, false
 	}
 	return o.AssociatedMachineIds, true
@@ -298,7 +299,6 @@ func (o *Sku) UnmarshalJSON(data []byte) (err error) {
 		"siteId",
 		"description",
 		"schemaVersion",
-		"associatedMachineIds",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -316,6 +316,9 @@ func (o *Sku) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["deviceType"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "deviceType")
+	}
+	if _, exists := allProperties["associatedMachineIds"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "associatedMachineIds")
 	}
 	if _, exists := allProperties["components"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "components")

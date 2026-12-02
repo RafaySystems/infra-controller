@@ -173,6 +173,7 @@ func (o *TenantIdentityConfig) SetDefaultAudience(v string) {
 }
 
 // GetAllowedAudiences returns the AllowedAudiences field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *TenantIdentityConfig) GetAllowedAudiences() []string {
 	if o == nil {
 		var ret []string
@@ -185,7 +186,7 @@ func (o *TenantIdentityConfig) GetAllowedAudiences() []string {
 // GetAllowedAudiencesOk returns a tuple with the AllowedAudiences field value
 // and a boolean to check if the value has been set.
 func (o *TenantIdentityConfig) GetAllowedAudiencesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.AllowedAudiences) {
 		return nil, false
 	}
 	return o.AllowedAudiences, true
@@ -245,6 +246,7 @@ func (o *TenantIdentityConfig) SetSubjectPrefix(v string) {
 }
 
 // GetSigningKeys returns the SigningKeys field value
+// If the value is explicit nil, the zero value for []TenantIdentitySigningKey will be returned
 func (o *TenantIdentityConfig) GetSigningKeys() []TenantIdentitySigningKey {
 	if o == nil {
 		var ret []TenantIdentitySigningKey
@@ -257,7 +259,7 @@ func (o *TenantIdentityConfig) GetSigningKeys() []TenantIdentitySigningKey {
 // GetSigningKeysOk returns a tuple with the SigningKeys field value
 // and a boolean to check if the value has been set.
 func (o *TenantIdentityConfig) GetSigningKeysOk() ([]TenantIdentitySigningKey, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.SigningKeys) {
 		return nil, false
 	}
 	return o.SigningKeys, true
@@ -348,10 +350,8 @@ func (o *TenantIdentityConfig) UnmarshalJSON(data []byte) (err error) {
 		"enabled",
 		"issuer",
 		"defaultAudience",
-		"allowedAudiences",
 		"tokenTtlSeconds",
 		"subjectPrefix",
-		"signingKeys",
 		"created",
 		"updated",
 	}
@@ -368,6 +368,12 @@ func (o *TenantIdentityConfig) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["allowedAudiences"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "allowedAudiences")
+	}
+	if _, exists := allProperties["signingKeys"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "signingKeys")
 	}
 
 	varTenantIdentityConfig := _TenantIdentityConfig{}

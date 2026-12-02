@@ -311,6 +311,7 @@ func (o *MachineInterface) SetMacAddress(v string) {
 }
 
 // GetIpAddresses returns the IpAddresses field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *MachineInterface) GetIpAddresses() []string {
 	if o == nil {
 		var ret []string
@@ -323,7 +324,7 @@ func (o *MachineInterface) GetIpAddresses() []string {
 // GetIpAddressesOk returns a tuple with the IpAddresses field value
 // and a boolean to check if the value has been set.
 func (o *MachineInterface) GetIpAddressesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.IpAddresses) {
 		return nil, false
 	}
 	return o.IpAddresses, true
@@ -415,7 +416,6 @@ func (o *MachineInterface) UnmarshalJSON(data []byte) (err error) {
 		"id",
 		"machineId",
 		"isPrimary",
-		"ipAddresses",
 		"created",
 		"updated",
 	}
@@ -450,6 +450,9 @@ func (o *MachineInterface) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["macAddress"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "macAddress")
+	}
+	if _, exists := allProperties["ipAddresses"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "ipAddresses")
 	}
 
 	varMachineInterface := _MachineInterface{}

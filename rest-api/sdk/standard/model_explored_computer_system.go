@@ -192,6 +192,7 @@ func (o *ExploredComputerSystem) SetAttributes(v ExploredComputerSystemAttribute
 }
 
 // GetEthernetInterfaces returns the EthernetInterfaces field value
+// If the value is explicit nil, the zero value for []ExploredEthernetInterface will be returned
 func (o *ExploredComputerSystem) GetEthernetInterfaces() []ExploredEthernetInterface {
 	if o == nil {
 		var ret []ExploredEthernetInterface
@@ -204,7 +205,7 @@ func (o *ExploredComputerSystem) GetEthernetInterfaces() []ExploredEthernetInter
 // GetEthernetInterfacesOk returns a tuple with the EthernetInterfaces field value
 // and a boolean to check if the value has been set.
 func (o *ExploredComputerSystem) GetEthernetInterfacesOk() ([]ExploredEthernetInterface, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.EthernetInterfaces) {
 		return nil, false
 	}
 	return o.EthernetInterfaces, true
@@ -216,6 +217,7 @@ func (o *ExploredComputerSystem) SetEthernetInterfaces(v []ExploredEthernetInter
 }
 
 // GetPcieDevices returns the PcieDevices field value
+// If the value is explicit nil, the zero value for []ExploredPCIeDevice will be returned
 func (o *ExploredComputerSystem) GetPcieDevices() []ExploredPCIeDevice {
 	if o == nil {
 		var ret []ExploredPCIeDevice
@@ -228,7 +230,7 @@ func (o *ExploredComputerSystem) GetPcieDevices() []ExploredPCIeDevice {
 // GetPcieDevicesOk returns a tuple with the PcieDevices field value
 // and a boolean to check if the value has been set.
 func (o *ExploredComputerSystem) GetPcieDevicesOk() ([]ExploredPCIeDevice, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.PcieDevices) {
 		return nil, false
 	}
 	return o.PcieDevices, true
@@ -317,8 +319,6 @@ func (o *ExploredComputerSystem) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"id",
-		"ethernetInterfaces",
-		"pcieDevices",
 		"powerState",
 	}
 
@@ -346,6 +346,12 @@ func (o *ExploredComputerSystem) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["attributes"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "attributes")
+	}
+	if _, exists := allProperties["ethernetInterfaces"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "ethernetInterfaces")
+	}
+	if _, exists := allProperties["pcieDevices"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "pcieDevices")
 	}
 	if _, exists := allProperties["bootOrder"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "bootOrder")

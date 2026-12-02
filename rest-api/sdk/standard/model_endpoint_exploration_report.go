@@ -208,6 +208,7 @@ func (o *EndpointExplorationReport) SetVendor(v string) {
 }
 
 // GetManagers returns the Managers field value
+// If the value is explicit nil, the zero value for []ExploredManager will be returned
 func (o *EndpointExplorationReport) GetManagers() []ExploredManager {
 	if o == nil {
 		var ret []ExploredManager
@@ -220,7 +221,7 @@ func (o *EndpointExplorationReport) GetManagers() []ExploredManager {
 // GetManagersOk returns a tuple with the Managers field value
 // and a boolean to check if the value has been set.
 func (o *EndpointExplorationReport) GetManagersOk() ([]ExploredManager, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Managers) {
 		return nil, false
 	}
 	return o.Managers, true
@@ -232,6 +233,7 @@ func (o *EndpointExplorationReport) SetManagers(v []ExploredManager) {
 }
 
 // GetSystems returns the Systems field value
+// If the value is explicit nil, the zero value for []ExploredComputerSystem will be returned
 func (o *EndpointExplorationReport) GetSystems() []ExploredComputerSystem {
 	if o == nil {
 		var ret []ExploredComputerSystem
@@ -244,7 +246,7 @@ func (o *EndpointExplorationReport) GetSystems() []ExploredComputerSystem {
 // GetSystemsOk returns a tuple with the Systems field value
 // and a boolean to check if the value has been set.
 func (o *EndpointExplorationReport) GetSystemsOk() ([]ExploredComputerSystem, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Systems) {
 		return nil, false
 	}
 	return o.Systems, true
@@ -256,6 +258,7 @@ func (o *EndpointExplorationReport) SetSystems(v []ExploredComputerSystem) {
 }
 
 // GetChassis returns the Chassis field value
+// If the value is explicit nil, the zero value for []ExploredChassis will be returned
 func (o *EndpointExplorationReport) GetChassis() []ExploredChassis {
 	if o == nil {
 		var ret []ExploredChassis
@@ -268,7 +271,7 @@ func (o *EndpointExplorationReport) GetChassis() []ExploredChassis {
 // GetChassisOk returns a tuple with the Chassis field value
 // and a boolean to check if the value has been set.
 func (o *EndpointExplorationReport) GetChassisOk() ([]ExploredChassis, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Chassis) {
 		return nil, false
 	}
 	return o.Chassis, true
@@ -280,6 +283,7 @@ func (o *EndpointExplorationReport) SetChassis(v []ExploredChassis) {
 }
 
 // GetService returns the Service field value
+// If the value is explicit nil, the zero value for []ExploredService will be returned
 func (o *EndpointExplorationReport) GetService() []ExploredService {
 	if o == nil {
 		var ret []ExploredService
@@ -292,7 +296,7 @@ func (o *EndpointExplorationReport) GetService() []ExploredService {
 // GetServiceOk returns a tuple with the Service field value
 // and a boolean to check if the value has been set.
 func (o *EndpointExplorationReport) GetServiceOk() ([]ExploredService, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Service) {
 		return nil, false
 	}
 	return o.Service, true
@@ -464,10 +468,6 @@ func (o *EndpointExplorationReport) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"endpointType",
-		"managers",
-		"systems",
-		"chassis",
-		"service",
 		"firmwareVersions",
 	}
 
@@ -495,6 +495,18 @@ func (o *EndpointExplorationReport) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["vendor"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "vendor")
+	}
+	if _, exists := allProperties["managers"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "managers")
+	}
+	if _, exists := allProperties["systems"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "systems")
+	}
+	if _, exists := allProperties["chassis"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "chassis")
+	}
+	if _, exists := allProperties["service"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "service")
 	}
 	if _, exists := allProperties["machineSetupStatus"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "machineSetupStatus")

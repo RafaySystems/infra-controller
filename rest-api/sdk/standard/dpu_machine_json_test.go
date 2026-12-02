@@ -68,16 +68,31 @@ func TestDpuMachineSummary_UnmarshalJSON(t *testing.T) {
 		require.ErrorContains(t, json.Unmarshal(missingNetworkConfig, &summary), "required property dpuNetworkConfig")
 	})
 
-	t.Run("rejects a null required collection field", func(t *testing.T) {
+	t.Run("accepts null collections from older servers", func(t *testing.T) {
 		var response map[string]any
 		require.NoError(t, json.Unmarshal(payload, &response))
 		response["interfaces"] = nil
+		response["softwareComponents"] = nil
 
-		nullInterfaces, err := json.Marshal(response)
+		olderResponse, err := json.Marshal(response)
 		require.NoError(t, err)
 
 		var summary DpuMachineSummary
-		require.ErrorContains(t, json.Unmarshal(nullInterfaces, &summary), "required property interfaces")
+		require.NoError(t, json.Unmarshal(olderResponse, &summary))
+		require.Empty(t, summary.GetInterfaces())
+		require.Empty(t, summary.GetSoftwareComponents())
+	})
+
+	t.Run("rejects a null required collection field", func(t *testing.T) {
+		var response map[string]any
+		require.NoError(t, json.Unmarshal(payload, &response))
+		response["labels"] = nil
+
+		nullLabels, err := json.Marshal(response)
+		require.NoError(t, err)
+
+		var summary DpuMachineSummary
+		require.ErrorContains(t, json.Unmarshal(nullLabels, &summary), "required property labels")
 	})
 
 	t.Run("rejects a missing required non-nullable field", func(t *testing.T) {

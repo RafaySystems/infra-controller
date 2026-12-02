@@ -157,6 +157,7 @@ func (o *DpuNetworkConfig) SetAsn(v uint32) {
 }
 
 // GetDhcpServers returns the DhcpServers field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetDhcpServers() []string {
 	if o == nil {
 		var ret []string
@@ -169,7 +170,7 @@ func (o *DpuNetworkConfig) GetDhcpServers() []string {
 // GetDhcpServersOk returns a tuple with the DhcpServers field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetDhcpServersOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.DhcpServers) {
 		return nil, false
 	}
 	return o.DhcpServers, true
@@ -305,6 +306,7 @@ func (o *DpuNetworkConfig) SetAdminInterface(v DpuInterfaceConfig) {
 }
 
 // GetTenantInterfaces returns the TenantInterfaces field value
+// If the value is explicit nil, the zero value for []DpuInterfaceConfig will be returned
 func (o *DpuNetworkConfig) GetTenantInterfaces() []DpuInterfaceConfig {
 	if o == nil {
 		var ret []DpuInterfaceConfig
@@ -317,7 +319,7 @@ func (o *DpuNetworkConfig) GetTenantInterfaces() []DpuInterfaceConfig {
 // GetTenantInterfacesOk returns a tuple with the TenantInterfaces field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetTenantInterfacesOk() ([]DpuInterfaceConfig, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.TenantInterfaces) {
 		return nil, false
 	}
 	return o.TenantInterfaces, true
@@ -433,6 +435,7 @@ func (o *DpuNetworkConfig) SetVpcVni(v uint32) {
 }
 
 // GetRouteServers returns the RouteServers field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetRouteServers() []string {
 	if o == nil {
 		var ret []string
@@ -445,7 +448,7 @@ func (o *DpuNetworkConfig) GetRouteServers() []string {
 // GetRouteServersOk returns a tuple with the RouteServers field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetRouteServersOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.RouteServers) {
 		return nil, false
 	}
 	return o.RouteServers, true
@@ -481,6 +484,7 @@ func (o *DpuNetworkConfig) SetRemoteId(v string) {
 }
 
 // GetDeprecatedDenyPrefixes returns the DeprecatedDenyPrefixes field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetDeprecatedDenyPrefixes() []string {
 	if o == nil {
 		var ret []string
@@ -493,7 +497,7 @@ func (o *DpuNetworkConfig) GetDeprecatedDenyPrefixes() []string {
 // GetDeprecatedDenyPrefixesOk returns a tuple with the DeprecatedDenyPrefixes field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetDeprecatedDenyPrefixesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.DeprecatedDenyPrefixes) {
 		return nil, false
 	}
 	return o.DeprecatedDenyPrefixes, true
@@ -531,6 +535,7 @@ func (o *DpuNetworkConfig) SetDpuNetworkPingerType(v string) {
 }
 
 // GetDenyPrefixes returns the DenyPrefixes field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetDenyPrefixes() []string {
 	if o == nil {
 		var ret []string
@@ -543,7 +548,7 @@ func (o *DpuNetworkConfig) GetDenyPrefixes() []string {
 // GetDenyPrefixesOk returns a tuple with the DenyPrefixes field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetDenyPrefixesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.DenyPrefixes) {
 		return nil, false
 	}
 	return o.DenyPrefixes, true
@@ -555,6 +560,7 @@ func (o *DpuNetworkConfig) SetDenyPrefixes(v []string) {
 }
 
 // GetSiteFabricPrefixes returns the SiteFabricPrefixes field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetSiteFabricPrefixes() []string {
 	if o == nil {
 		var ret []string
@@ -567,7 +573,7 @@ func (o *DpuNetworkConfig) GetSiteFabricPrefixes() []string {
 // GetSiteFabricPrefixesOk returns a tuple with the SiteFabricPrefixes field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetSiteFabricPrefixesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.SiteFabricPrefixes) {
 		return nil, false
 	}
 	return o.SiteFabricPrefixes, true
@@ -777,6 +783,7 @@ func (o *DpuNetworkConfig) SetDatacenterAsn(v uint32) {
 }
 
 // GetAnycastSitePrefixes returns the AnycastSitePrefixes field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *DpuNetworkConfig) GetAnycastSitePrefixes() []string {
 	if o == nil {
 		var ret []string
@@ -789,7 +796,7 @@ func (o *DpuNetworkConfig) GetAnycastSitePrefixes() []string {
 // GetAnycastSitePrefixesOk returns a tuple with the AnycastSitePrefixes field value
 // and a boolean to check if the value has been set.
 func (o *DpuNetworkConfig) GetAnycastSitePrefixesOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.AnycastSitePrefixes) {
 		return nil, false
 	}
 	return o.AnycastSitePrefixes, true
@@ -900,22 +907,15 @@ func (o *DpuNetworkConfig) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"asn",
-		"dhcpServers",
 		"vniDevice",
 		"managedHostConfigVersion",
 		"useAdminNetwork",
-		"tenantInterfaces",
-		"routeServers",
 		"remoteId",
-		"deprecatedDenyPrefixes",
-		"denyPrefixes",
-		"siteFabricPrefixes",
 		"vpcIsolationBehavior",
 		"statefulAclsEnabled",
 		"enableDhcp",
 		"isPrimaryDpu",
 		"datacenterAsn",
-		"anycastSitePrefixes",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -931,11 +931,17 @@ func (o *DpuNetworkConfig) UnmarshalJSON(data []byte) (err error) {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
 	}
+	if _, exists := allProperties["dhcpServers"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "dhcpServers")
+	}
 	if _, exists := allProperties["managedHostConfig"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "managedHostConfig")
 	}
 	if _, exists := allProperties["adminInterface"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "adminInterface")
+	}
+	if _, exists := allProperties["tenantInterfaces"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "tenantInterfaces")
 	}
 	if _, exists := allProperties["instanceNetworkConfigVersion"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "instanceNetworkConfigVersion")
@@ -949,8 +955,20 @@ func (o *DpuNetworkConfig) UnmarshalJSON(data []byte) (err error) {
 	if _, exists := allProperties["vpcVni"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "vpcVni")
 	}
+	if _, exists := allProperties["routeServers"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "routeServers")
+	}
+	if _, exists := allProperties["deprecatedDenyPrefixes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "deprecatedDenyPrefixes")
+	}
 	if _, exists := allProperties["dpuNetworkPingerType"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "dpuNetworkPingerType")
+	}
+	if _, exists := allProperties["denyPrefixes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "denyPrefixes")
+	}
+	if _, exists := allProperties["siteFabricPrefixes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "siteFabricPrefixes")
 	}
 	if _, exists := allProperties["hostInterfaceId"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "hostInterfaceId")
@@ -960,6 +978,9 @@ func (o *DpuNetworkConfig) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["internetL3Vni"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "internetL3Vni")
+	}
+	if _, exists := allProperties["anycastSitePrefixes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "anycastSitePrefixes")
 	}
 	if _, exists := allProperties["tenantHostAsn"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "tenantHostAsn")

@@ -32,8 +32,8 @@ type AuditEntry struct {
 	// Query parameters from the request URL, keyed by parameter name. Each value contains all values supplied for that parameter.
 	QueryParams map[string][]string `json:"queryParams"`
 	// HTTP method
-	Method string         `json:"method"`
-	Body   AuditEntryBody `json:"body"`
+	Method string                 `json:"method"`
+	Body   NullableAuditEntryBody `json:"body"`
 	// HTTP response status code
 	StatusCode int32 `json:"statusCode"`
 	// HTTP response status message
@@ -62,7 +62,7 @@ type _AuditEntry AuditEntry
 // This constructor will assign default values to properties that have it defined,
 // and makes sure properties required by API are set, but the set of arguments
 // will change when the set of required properties is changed
-func NewAuditEntry(id string, endpoint string, queryParams map[string][]string, method string, body AuditEntryBody, statusCode int32, statusMessage string, clientIP string, userID NullableString, user NullableUser, orgName string, extraData map[string]interface{}, timestamp time.Time, durationMs int64, apiVersion string) *AuditEntry {
+func NewAuditEntry(id string, endpoint string, queryParams map[string][]string, method string, body NullableAuditEntryBody, statusCode int32, statusMessage string, clientIP string, userID NullableString, user NullableUser, orgName string, extraData map[string]interface{}, timestamp time.Time, durationMs int64, apiVersion string) *AuditEntry {
 	this := AuditEntry{}
 	this.Id = id
 	this.Endpoint = endpoint
@@ -187,27 +187,29 @@ func (o *AuditEntry) SetMethod(v string) {
 }
 
 // GetBody returns the Body field value
+// If the value is explicit nil, the zero value for AuditEntryBody will be returned
 func (o *AuditEntry) GetBody() AuditEntryBody {
-	if o == nil {
+	if o == nil || o.Body.Get() == nil {
 		var ret AuditEntryBody
 		return ret
 	}
 
-	return o.Body
+	return *o.Body.Get()
 }
 
 // GetBodyOk returns a tuple with the Body field value
 // and a boolean to check if the value has been set.
+// NOTE: If the value is an explicit nil, `nil, true` will be returned
 func (o *AuditEntry) GetBodyOk() (*AuditEntryBody, bool) {
 	if o == nil {
 		return nil, false
 	}
-	return &o.Body, true
+	return o.Body.Get(), o.Body.IsSet()
 }
 
 // SetBody sets field value
 func (o *AuditEntry) SetBody(v AuditEntryBody) {
-	o.Body = v
+	o.Body.Set(&v)
 }
 
 // GetStatusCode returns the StatusCode field value
@@ -359,6 +361,7 @@ func (o *AuditEntry) SetOrgName(v string) {
 }
 
 // GetExtraData returns the ExtraData field value
+// If the value is explicit nil, the zero value for map[string]interface{} will be returned
 func (o *AuditEntry) GetExtraData() map[string]interface{} {
 	if o == nil {
 		var ret map[string]interface{}
@@ -371,7 +374,7 @@ func (o *AuditEntry) GetExtraData() map[string]interface{} {
 // GetExtraDataOk returns a tuple with the ExtraData field value
 // and a boolean to check if the value has been set.
 func (o *AuditEntry) GetExtraDataOk() (map[string]interface{}, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.ExtraData) {
 		return map[string]interface{}{}, false
 	}
 	return o.ExtraData, true
@@ -468,7 +471,7 @@ func (o AuditEntry) ToMap() (map[string]interface{}, error) {
 	toSerialize["endpoint"] = o.Endpoint
 	toSerialize["queryParams"] = o.QueryParams
 	toSerialize["method"] = o.Method
-	toSerialize["body"] = o.Body
+	toSerialize["body"] = o.Body.Get()
 	toSerialize["statusCode"] = o.StatusCode
 	toSerialize["statusMessage"] = o.StatusMessage
 	toSerialize["clientIP"] = o.ClientIP
@@ -491,12 +494,10 @@ func (o *AuditEntry) UnmarshalJSON(data []byte) (err error) {
 		"endpoint",
 		"queryParams",
 		"method",
-		"body",
 		"statusCode",
 		"statusMessage",
 		"clientIP",
 		"orgName",
-		"extraData",
 		"timestamp",
 		"durationMs",
 		"apiVersion",
@@ -515,11 +516,17 @@ func (o *AuditEntry) UnmarshalJSON(data []byte) (err error) {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
 	}
+	if _, exists := allProperties["body"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "body")
+	}
 	if _, exists := allProperties["userID"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "userID")
 	}
 	if _, exists := allProperties["user"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "user")
+	}
+	if _, exists := allProperties["extraData"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "extraData")
 	}
 
 	varAuditEntry := _AuditEntry{}

@@ -48,6 +48,7 @@ func NewExploredBootOrderWithDefaults() *ExploredBootOrder {
 }
 
 // GetBootOrder returns the BootOrder field value
+// If the value is explicit nil, the zero value for []ExploredBootOption will be returned
 func (o *ExploredBootOrder) GetBootOrder() []ExploredBootOption {
 	if o == nil {
 		var ret []ExploredBootOption
@@ -60,7 +61,7 @@ func (o *ExploredBootOrder) GetBootOrder() []ExploredBootOption {
 // GetBootOrderOk returns a tuple with the BootOrder field value
 // and a boolean to check if the value has been set.
 func (o *ExploredBootOrder) GetBootOrderOk() ([]ExploredBootOption, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.BootOrder) {
 		return nil, false
 	}
 	return o.BootOrder, true
@@ -89,9 +90,7 @@ func (o *ExploredBootOrder) UnmarshalJSON(data []byte) (err error) {
 	// This validates that all required properties are included in the JSON object
 	// by unmarshalling the object into a generic map with string keys and checking
 	// that every required field exists as a key in the generic map.
-	requiredProperties := []string{
-		"bootOrder",
-	}
+	requiredProperties := []string{}
 
 	allProperties := make(map[string]interface{})
 
@@ -105,6 +104,9 @@ func (o *ExploredBootOrder) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["bootOrder"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "bootOrder")
 	}
 
 	varExploredBootOrder := _ExploredBootOrder{}

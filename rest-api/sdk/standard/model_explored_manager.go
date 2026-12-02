@@ -74,6 +74,7 @@ func (o *ExploredManager) SetId(v string) {
 }
 
 // GetEthernetInterfaces returns the EthernetInterfaces field value
+// If the value is explicit nil, the zero value for []ExploredEthernetInterface will be returned
 func (o *ExploredManager) GetEthernetInterfaces() []ExploredEthernetInterface {
 	if o == nil {
 		var ret []ExploredEthernetInterface
@@ -86,7 +87,7 @@ func (o *ExploredManager) GetEthernetInterfaces() []ExploredEthernetInterface {
 // GetEthernetInterfacesOk returns a tuple with the EthernetInterfaces field value
 // and a boolean to check if the value has been set.
 func (o *ExploredManager) GetEthernetInterfacesOk() ([]ExploredEthernetInterface, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.EthernetInterfaces) {
 		return nil, false
 	}
 	return o.EthernetInterfaces, true
@@ -118,7 +119,6 @@ func (o *ExploredManager) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"id",
-		"ethernetInterfaces",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -133,6 +133,9 @@ func (o *ExploredManager) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["ethernetInterfaces"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "ethernetInterfaces")
 	}
 
 	varExploredManager := _ExploredManager{}

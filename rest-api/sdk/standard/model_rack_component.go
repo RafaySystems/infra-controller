@@ -387,6 +387,7 @@ func (o *RackComponent) SetHostId(v int32) {
 }
 
 // GetBmcs returns the Bmcs field value
+// If the value is explicit nil, the zero value for []BMCInfo will be returned
 func (o *RackComponent) GetBmcs() []BMCInfo {
 	if o == nil {
 		var ret []BMCInfo
@@ -399,7 +400,7 @@ func (o *RackComponent) GetBmcs() []BMCInfo {
 // GetBmcsOk returns a tuple with the Bmcs field value
 // and a boolean to check if the value has been set.
 func (o *RackComponent) GetBmcsOk() ([]BMCInfo, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Bmcs) {
 		return nil, false
 	}
 	return o.Bmcs, true
@@ -580,7 +581,6 @@ func (o *RackComponent) UnmarshalJSON(data []byte) (err error) {
 		"slotId",
 		"trayIdx",
 		"hostId",
-		"bmcs",
 		"powerState",
 		"operationStatus",
 		"leakStatus",
@@ -599,6 +599,9 @@ func (o *RackComponent) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["bmcs"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "bmcs")
 	}
 	if _, exists := allProperties["health"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "health")

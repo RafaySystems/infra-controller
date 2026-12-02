@@ -164,6 +164,7 @@ func (o *NetworkSecurityGroupPropagationDetails) SetDetails(v string) {
 }
 
 // GetUnpropagatedInstanceIds returns the UnpropagatedInstanceIds field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *NetworkSecurityGroupPropagationDetails) GetUnpropagatedInstanceIds() []string {
 	if o == nil {
 		var ret []string
@@ -176,7 +177,7 @@ func (o *NetworkSecurityGroupPropagationDetails) GetUnpropagatedInstanceIds() []
 // GetUnpropagatedInstanceIdsOk returns a tuple with the UnpropagatedInstanceIds field value
 // and a boolean to check if the value has been set.
 func (o *NetworkSecurityGroupPropagationDetails) GetUnpropagatedInstanceIdsOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.UnpropagatedInstanceIds) {
 		return nil, false
 	}
 	return o.UnpropagatedInstanceIds, true
@@ -188,6 +189,7 @@ func (o *NetworkSecurityGroupPropagationDetails) SetUnpropagatedInstanceIds(v []
 }
 
 // GetRelatedInstanceIds returns the RelatedInstanceIds field value
+// If the value is explicit nil, the zero value for []string will be returned
 func (o *NetworkSecurityGroupPropagationDetails) GetRelatedInstanceIds() []string {
 	if o == nil {
 		var ret []string
@@ -200,7 +202,7 @@ func (o *NetworkSecurityGroupPropagationDetails) GetRelatedInstanceIds() []strin
 // GetRelatedInstanceIdsOk returns a tuple with the RelatedInstanceIds field value
 // and a boolean to check if the value has been set.
 func (o *NetworkSecurityGroupPropagationDetails) GetRelatedInstanceIdsOk() ([]string, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.RelatedInstanceIds) {
 		return nil, false
 	}
 	return o.RelatedInstanceIds, true
@@ -273,8 +275,6 @@ func (o *NetworkSecurityGroupPropagationDetails) UnmarshalJSON(data []byte) (err
 		"objectId",
 		"detailedStatus",
 		"status",
-		"unpropagatedInstanceIds",
-		"relatedInstanceIds",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -292,6 +292,12 @@ func (o *NetworkSecurityGroupPropagationDetails) UnmarshalJSON(data []byte) (err
 	}
 	if _, exists := allProperties["details"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "details")
+	}
+	if _, exists := allProperties["unpropagatedInstanceIds"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "unpropagatedInstanceIds")
+	}
+	if _, exists := allProperties["relatedInstanceIds"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "relatedInstanceIds")
 	}
 
 	varNetworkSecurityGroupPropagationDetails := _NetworkSecurityGroupPropagationDetails{}

@@ -76,6 +76,7 @@ func (o *ExploredMachineSetupStatus) SetIsDone(v bool) {
 }
 
 // GetDiffs returns the Diffs field value
+// If the value is explicit nil, the zero value for []ExploredMachineSetupDiff will be returned
 func (o *ExploredMachineSetupStatus) GetDiffs() []ExploredMachineSetupDiff {
 	if o == nil {
 		var ret []ExploredMachineSetupDiff
@@ -88,7 +89,7 @@ func (o *ExploredMachineSetupStatus) GetDiffs() []ExploredMachineSetupDiff {
 // GetDiffsOk returns a tuple with the Diffs field value
 // and a boolean to check if the value has been set.
 func (o *ExploredMachineSetupStatus) GetDiffsOk() ([]ExploredMachineSetupDiff, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Diffs) {
 		return nil, false
 	}
 	return o.Diffs, true
@@ -147,7 +148,6 @@ func (o *ExploredMachineSetupStatus) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"isDone",
-		"diffs",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -162,6 +162,9 @@ func (o *ExploredMachineSetupStatus) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["diffs"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "diffs")
 	}
 	if _, exists := allProperties["evaluatedBootInterface"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "evaluatedBootInterface")

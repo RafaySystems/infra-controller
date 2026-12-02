@@ -82,6 +82,7 @@ func (o *ExploredChassis) SetId(v string) {
 }
 
 // GetNetworkAdapters returns the NetworkAdapters field value
+// If the value is explicit nil, the zero value for []ExploredNetworkAdapter will be returned
 func (o *ExploredChassis) GetNetworkAdapters() []ExploredNetworkAdapter {
 	if o == nil {
 		var ret []ExploredNetworkAdapter
@@ -94,7 +95,7 @@ func (o *ExploredChassis) GetNetworkAdapters() []ExploredNetworkAdapter {
 // GetNetworkAdaptersOk returns a tuple with the NetworkAdapters field value
 // and a boolean to check if the value has been set.
 func (o *ExploredChassis) GetNetworkAdaptersOk() ([]ExploredNetworkAdapter, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.NetworkAdapters) {
 		return nil, false
 	}
 	return o.NetworkAdapters, true
@@ -234,7 +235,6 @@ func (o *ExploredChassis) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"id",
-		"networkAdapters",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -249,6 +249,9 @@ func (o *ExploredChassis) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["networkAdapters"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "networkAdapters")
 	}
 	if _, exists := allProperties["manufacturer"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "manufacturer")

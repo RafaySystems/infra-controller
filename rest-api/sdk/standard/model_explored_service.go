@@ -74,6 +74,7 @@ func (o *ExploredService) SetId(v string) {
 }
 
 // GetInventories returns the Inventories field value
+// If the value is explicit nil, the zero value for []ExploredInventory will be returned
 func (o *ExploredService) GetInventories() []ExploredInventory {
 	if o == nil {
 		var ret []ExploredInventory
@@ -86,7 +87,7 @@ func (o *ExploredService) GetInventories() []ExploredInventory {
 // GetInventoriesOk returns a tuple with the Inventories field value
 // and a boolean to check if the value has been set.
 func (o *ExploredService) GetInventoriesOk() ([]ExploredInventory, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Inventories) {
 		return nil, false
 	}
 	return o.Inventories, true
@@ -118,7 +119,6 @@ func (o *ExploredService) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"id",
-		"inventories",
 	}
 
 	allProperties := make(map[string]interface{})
@@ -133,6 +133,9 @@ func (o *ExploredService) UnmarshalJSON(data []byte) (err error) {
 		if value, exists := allProperties[requiredProperty]; !exists || value == nil {
 			return fmt.Errorf("no value given for required property %v", requiredProperty)
 		}
+	}
+	if _, exists := allProperties["inventories"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "inventories")
 	}
 
 	varExploredService := _ExploredService{}

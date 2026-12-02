@@ -415,6 +415,7 @@ func (o *Tray) SetPosition(v TrayPosition) {
 }
 
 // GetBmcs returns the Bmcs field value
+// If the value is explicit nil, the zero value for []BMCInfo will be returned
 func (o *Tray) GetBmcs() []BMCInfo {
 	if o == nil {
 		var ret []BMCInfo
@@ -427,7 +428,7 @@ func (o *Tray) GetBmcs() []BMCInfo {
 // GetBmcsOk returns a tuple with the Bmcs field value
 // and a boolean to check if the value has been set.
 func (o *Tray) GetBmcsOk() ([]BMCInfo, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Bmcs) {
 		return nil, false
 	}
 	return o.Bmcs, true
@@ -612,7 +613,6 @@ func (o *Tray) UnmarshalJSON(data []byte) (err error) {
 		"operationStatus",
 		"leakStatus",
 		"leakHandlingStatus",
-		"bmcs",
 		"rackId",
 		"taskStats",
 	}
@@ -632,6 +632,9 @@ func (o *Tray) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["position"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "position")
+	}
+	if _, exists := allProperties["bmcs"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "bmcs")
 	}
 	if _, exists := allProperties["nvosPorts"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "nvosPorts")

@@ -20903,11 +20903,6 @@ components:
         - defaultTtl
         - created
         - updated
-      x-go-has-nullable-required-properties: true
-      x-go-nullable-required-properties:
-        - defaultTtl
-        - created
-        - updated
       properties:
         id:
           type: string
@@ -21256,7 +21251,9 @@ components:
           minimum: 0
           description: Number of devices currently in a rotation backoff window.
         quarantinedDeviceMacs:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: MAC addresses of the quarantined devices.
@@ -21484,19 +21481,27 @@ components:
             - 'null'
           description: Vendor reported by Redfish.
         managers:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredManager'
         systems:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredComputerSystem'
         chassis:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredChassis'
         service:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredService'
         machineSetupStatus:
@@ -21512,7 +21517,9 @@ components:
             - $ref: '#/components/schemas/ExploredLockdownStatus'
             - type: 'null'
         firmwareVersions:
-          type: object
+          type:
+            - object
+            - 'null'
           additionalProperties:
             type: string
           description: Parsed firmware component versions keyed by component name.
@@ -21551,7 +21558,9 @@ components:
         id:
           type: string
         ethernetInterfaces:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredEthernetInterface'
     ExploredComputerSystem:
@@ -21588,11 +21597,15 @@ components:
             - $ref: '#/components/schemas/ExploredComputerSystemAttributes'
             - type: 'null'
         ethernetInterfaces:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredEthernetInterface'
         pcieDevices:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredPCIeDevice'
         powerState:
@@ -21672,7 +21685,9 @@ components:
         id:
           type: string
         networkAdapters:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredNetworkAdapter'
         manufacturer:
@@ -21731,7 +21746,9 @@ components:
         id:
           type: string
         inventories:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredInventory'
     ExploredInventory:
@@ -21770,7 +21787,9 @@ components:
         isDone:
           type: boolean
         diffs:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredMachineSetupDiff'
         evaluatedBootInterface:
@@ -21898,7 +21917,9 @@ components:
         - bootOrder
       properties:
         bootOrder:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/ExploredBootOption'
     ExploredBootOption:
@@ -22015,12 +22036,16 @@ components:
           format: date-time
           description: Date/time when the health report was observed.
         successes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/MachineHealthProbeSuccess'
           description: Results from successful health probes for the Machine.
         alerts:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/MachineHealthProbeAlert'
           description: Results from failed health probes for the Machine.
@@ -22206,7 +22231,9 @@ components:
           default: false
           description: When `true`, marks this version as the default target for the component.
         artifacts:
-          type: array
+          type:
+            - array
+            - 'null'
           minItems: 1
           items:
             $ref: '#/components/schemas/HostFirmwareArtifact'
@@ -22376,7 +22403,9 @@ components:
           readOnly: true
           description: Minimum firmware version required before BMC pre-ingestion can complete.
         firmware:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/HostFirmwareVersionConfig'
           description: Known firmware versions currently stored for this component.
@@ -30189,7 +30218,9 @@ components:
           format: int32
           description: Host ID of the component
         bmcs:
-          type: array
+          type:
+            - array
+            - 'null'
           description: BMC (Baseboard Management Controller) entries for the component
           items:
             $ref: '#/components/schemas/BMCInfo'
@@ -30397,7 +30428,9 @@ components:
             - type: 'null'
           description: 'Position of the Tray within the Rack'
         bmcs:
-          type: array
+          type:
+            - array
+            - 'null'
           description: BMC (Baseboard Management Controller) entries for the tray
           items:
             $ref: '#/components/schemas/BMCInfo'
@@ -32175,7 +32208,9 @@ components:
           enum:
             - v1
         steps:
-          type: array
+          type:
+            - array
+            - 'null'
           description: |-
             Ordered execution steps. Steps with the same `stage` run in parallel,
             stages run sequentially in ascending numerical order. May be empty for
@@ -32220,14 +32255,18 @@ components:
             - $ref: '#/components/schemas/RetryPolicy'
             - type: 'null'
         preOperation:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Actions to run before the main operation.
           items:
             $ref: '#/components/schemas/ActionConfig'
         mainOperation:
           $ref: '#/components/schemas/ActionConfig'
         postOperation:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Actions to run after the main operation.
           items:
             $ref: '#/components/schemas/ActionConfig'
@@ -32272,7 +32311,9 @@ components:
             Poll interval for actions that loop (e.g. `FirmwareControl`,
             `VerifyPowerStatus`) as a Go duration string.
         parameters:
-          type: object
+          type:
+            - object
+            - 'null'
           additionalProperties: true
           description: |-
             Action-specific parameters. Validated server-side against the action's
@@ -34278,7 +34319,9 @@ components:
             - 'null'
           description: 'Mac address of the Machine Interface'
         ipAddresses:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Array of IP addresses
           items:
             type: string
@@ -37502,7 +37545,9 @@ components:
           description: 'Optional device type identifier (e.g. "gpu", "cpu", "storage")'
           readOnly: true
         associatedMachineIds:
-          type: array
+          type:
+            - array
+            - 'null'
           description: List of machine IDs associated with this SKU
           items:
             type: string
@@ -37588,22 +37633,30 @@ components:
       description: Hardware components that make up a SKU
       properties:
         cpus:
-          type: array
+          type:
+            - array
+            - 'null'
           description: CPU components
           items:
             $ref: '#/components/schemas/SkuCpu'
         gpus:
-          type: array
+          type:
+            - array
+            - 'null'
           description: GPU components
           items:
             $ref: '#/components/schemas/SkuGpu'
         memory:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Memory components
           items:
             $ref: '#/components/schemas/SkuMemory'
         storage:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Storage components
           items:
             $ref: '#/components/schemas/SkuStorage'
@@ -37613,13 +37666,17 @@ components:
             - type: 'null'
           description: Chassis component
         ethernetDevices:
-          type: array
+          type:
+            - array
+            - 'null'
           readOnly: true
           description: Read-only Ethernet device components reported by Core. Omit this property from REST mutation requests; an empty array is accepted for compatibility, while a non-empty array is rejected with HTTP 400.
           items:
             $ref: '#/components/schemas/SkuEthernetDevice'
         infinibandDevices:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Infiniband device components
           items:
             $ref: '#/components/schemas/SkuInfinibandDevice'
@@ -37755,7 +37812,9 @@ components:
           minimum: 0
           description: Inclusive maximum size in MiB for each storage device. Null or omission means no upper bound. Used for SKU schema version 5 and later.
         pciPatterns:
-          type: array
+          type:
+            - array
+            - 'null'
           description: |-
             Regular expressions matched against each drive's sysfs PCI path. An empty or omitted list disables PCI location matching. Used for SKU schema version 5 and later.
 
@@ -37821,7 +37880,9 @@ components:
           minimum: 0
           description: Number of infiniband devices present
         inactiveDevices:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Zero-based indexes of inactive devices
           items:
             type: integer
@@ -38045,7 +38106,9 @@ components:
           description: Number of individual IP addresses acquired from the block
           readOnly: true
         availablePrefixes:
-          type: array
+          type:
+            - array
+            - 'null'
           description: |
             Example prefixes available to acquire
           items:
@@ -38468,13 +38531,17 @@ components:
             - 'null'
           description: 'Additional details for the status'
         unpropagatedInstanceIds:
-          type: array
+          type:
+            - array
+            - 'null'
           description: 'IDs of Instances associated with the object that have not yet updated their Network Security Group rules'
           items:
             type: string
             format: uuid
         relatedInstanceIds:
-          type: array
+          type:
+            - array
+            - 'null'
           description: 'IDs of the instances involved in determining the propagation status'
           items:
             type: string
@@ -39225,7 +39292,9 @@ components:
             - type: 'null'
           description: Details for the latest version of the DPU Extension Service
         activeVersions:
-          type: array
+          type:
+            - array
+            - 'null'
           description: Latest and past versions of this DPU Extension Service that have not been deleted and are available for deployment
           items:
             type: string
@@ -39647,7 +39716,9 @@ components:
                 path: /var/log/busybox.log
       properties:
         configs:
-          type: array
+          type:
+            - array
+            - 'null'
           maxItems: 20
           description: Observability configurations to apply to the service version
           items:
@@ -39917,7 +39988,9 @@ components:
           type: string
           description: HTTP method
         body:
-          type: object
+          type:
+            - object
+            - 'null'
           description: |-
             Audited request body. JSON object bodies retain their properties directly
             after sensitive fields are recursively obfuscated. Valid non-object JSON is
@@ -39956,7 +40029,9 @@ components:
           type: string
           description: Organization name
         extraData:
-          type: object
+          type:
+            - object
+            - 'null'
           description: Extra data in JSON format
         timestamp:
           type: string
@@ -40375,7 +40450,9 @@ components:
           type: string
           description: Display name for the Tenant's organization
         instanceTypes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/InstanceTypeStats'
           description: 'Instance Type statistics for this Tenant'
@@ -40597,7 +40674,9 @@ components:
           type: string
           description: 'Default audience used for Tenant identity tokens'
         allowedAudiences:
-          type: array
+          type:
+            - array
+            - 'null'
           description: |-
             Stored allowlist of audience strings. Always non-empty: when a
             PUT supplied an empty list, the Core gRPC API substituted
@@ -40618,7 +40697,9 @@ components:
             `spiffe://<trust-domain-from-issuer>` here, so the value
             returned by GET may differ from what was submitted.
         signingKeys:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/TenantIdentitySigningKey'
           description: |-
@@ -40978,12 +41059,16 @@ components:
             - type: 'null'
           description: DMI (Desktop Management Interface) data reported for the DPU
         interfaces:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/DpuMachineInterface'
           description: Interfaces reported on the DPU
         softwareComponents:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/DpuMachineSoftwareComponent'
           description: Software components reported on the DPU
@@ -41069,15 +41154,19 @@ components:
             - type: 'null'
           description: DMI (Desktop Management Interface) data reported for the DPU
         interfaces:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/DpuMachineInterface'
-          description: Interfaces reported on the DPU
+          description: Interfaces reported on the DPU.
         softwareComponents:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/DpuMachineSoftwareComponent'
-          description: Software components reported on the DPU
+          description: Software components reported on the DPU.
         health:
           oneOf:
             - $ref: '#/components/schemas/MachineHealth'
@@ -41218,7 +41307,9 @@ components:
           minimum: 0
           description: Autonomous System Number for BGP routing
         dhcpServers:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: List of DHCP server IP addresses
@@ -41242,7 +41333,9 @@ components:
             - type: 'null'
           description: Admin network interface configuration for the DPU
         tenantInterfaces:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             $ref: '#/components/schemas/DpuInterfaceConfig'
           description: List of tenant interface configurations
@@ -41269,7 +41362,9 @@ components:
           minimum: 0
           description: VPC VNI identifier
         routeServers:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: List of route server IP addresses
@@ -41277,7 +41372,9 @@ components:
           type: string
           description: Remote identifier for the managed host
         deprecatedDenyPrefixes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: Deprecated list of denied IP prefixes
@@ -41287,12 +41384,16 @@ components:
             - 'null'
           description: Type of network pinger to use
         denyPrefixes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: List of denied IP prefixes
         siteFabricPrefixes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: List of site fabric IP prefixes
@@ -41333,7 +41434,9 @@ components:
           minimum: 0
           description: Datacenter Autonomous System Number
         anycastSitePrefixes:
-          type: array
+          type:
+            - array
+            - 'null'
           items:
             type: string
           description: List of anycast site IP prefixes

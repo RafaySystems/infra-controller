@@ -141,6 +141,7 @@ func (o *MachineHealthReportEntry) SetObservedAt(v time.Time) {
 }
 
 // GetSuccesses returns the Successes field value
+// If the value is explicit nil, the zero value for []MachineHealthProbeSuccess will be returned
 func (o *MachineHealthReportEntry) GetSuccesses() []MachineHealthProbeSuccess {
 	if o == nil {
 		var ret []MachineHealthProbeSuccess
@@ -153,7 +154,7 @@ func (o *MachineHealthReportEntry) GetSuccesses() []MachineHealthProbeSuccess {
 // GetSuccessesOk returns a tuple with the Successes field value
 // and a boolean to check if the value has been set.
 func (o *MachineHealthReportEntry) GetSuccessesOk() ([]MachineHealthProbeSuccess, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Successes) {
 		return nil, false
 	}
 	return o.Successes, true
@@ -165,6 +166,7 @@ func (o *MachineHealthReportEntry) SetSuccesses(v []MachineHealthProbeSuccess) {
 }
 
 // GetAlerts returns the Alerts field value
+// If the value is explicit nil, the zero value for []MachineHealthProbeAlert will be returned
 func (o *MachineHealthReportEntry) GetAlerts() []MachineHealthProbeAlert {
 	if o == nil {
 		var ret []MachineHealthProbeAlert
@@ -177,7 +179,7 @@ func (o *MachineHealthReportEntry) GetAlerts() []MachineHealthProbeAlert {
 // GetAlertsOk returns a tuple with the Alerts field value
 // and a boolean to check if the value has been set.
 func (o *MachineHealthReportEntry) GetAlertsOk() ([]MachineHealthProbeAlert, bool) {
-	if o == nil {
+	if o == nil || IsNil(o.Alerts) {
 		return nil, false
 	}
 	return o.Alerts, true
@@ -237,8 +239,6 @@ func (o *MachineHealthReportEntry) UnmarshalJSON(data []byte) (err error) {
 	// that every required field exists as a key in the generic map.
 	requiredProperties := []string{
 		"source",
-		"successes",
-		"alerts",
 		"mode",
 	}
 
@@ -260,6 +260,12 @@ func (o *MachineHealthReportEntry) UnmarshalJSON(data []byte) (err error) {
 	}
 	if _, exists := allProperties["observedAt"]; !exists {
 		return fmt.Errorf("no value given for required property %v", "observedAt")
+	}
+	if _, exists := allProperties["successes"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "successes")
+	}
+	if _, exists := allProperties["alerts"]; !exists {
+		return fmt.Errorf("no value given for required property %v", "alerts")
 	}
 
 	varMachineHealthReportEntry := _MachineHealthReportEntry{}
