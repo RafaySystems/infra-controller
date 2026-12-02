@@ -2390,6 +2390,7 @@ dependencies = [
  "figment",
  "flate2",
  "futures",
+ "glob",
  "http",
  "http-body-util",
  "humantime",
