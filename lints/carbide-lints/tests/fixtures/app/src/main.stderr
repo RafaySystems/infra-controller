@@ -214,28 +214,52 @@ note: Transaction declared here
     |                                        ^^^
 
 error: A sqlx::Transaction is being held across this 'await' point
-   --> src/main.rs:492:37
+   --> src/main.rs:508:37
     |
-492 |         unrelated_async_work("bad").await;
+508 |         unrelated_async_work("bad").await;
     |                                     ^^^^^
     |
 note: Transaction declared here
-   --> src/main.rs:489:13
+   --> src/main.rs:505:13
     |
-489 |     let mut txn = make_transaction();
+505 |     let mut txn = make_transaction();
     |             ^^^
 
 error: A sqlx::Transaction is being held across this 'await' point
-   --> src/main.rs:504:6
+   --> src/main.rs:520:6
     |
-504 |     .await;
+520 |     .await;
     |      ^^^^^
     |
 note: Transaction declared here
-   --> src/main.rs:500:9
+   --> src/main.rs:516:9
     |
-500 |     let uncaptured = make_transaction();
+516 |     let uncaptured = make_transaction();
     |         ^^^^^^^^^^
+
+error: A sqlx::Transaction is being held across this 'await' point
+   --> src/main.rs:527:33
+    |
+527 |     unrelated_async_work("bad").await;
+    |                                 ^^^^^
+    |
+note: Transaction declared here
+   --> src/main.rs:525:47
+    |
+525 | async fn bad_unrelated_work_with_as_db_reader(db: &mut impl db_read::AsDbReader) {
+    |                                               ^^
+
+error: A sqlx::Transaction is being held across this 'await' point
+   --> src/main.rs:542:47
+    |
+542 |     unrelated_async_work(conn.as_db_reader()).await;
+    |                                               ^^^^^
+    |
+note: Transaction declared here
+   --> src/main.rs:541:33
+    |
+541 | async fn bad_lookalike_accessor(conn: &mut PgConnection) {
+    |                                 ^^^^
 
 error: sqlx::Transaction is dropped by this function without commit()/rollback(), or being moved out
    --> src/main.rs:362:29
@@ -243,4 +267,4 @@ error: sqlx::Transaction is dropped by this function without commit()/rollback()
 362 | fn bad_missing_commit_param(_txn: PgTransaction<'_>) {
     |                             ^^^^
 
-error: could not compile `sqlx_app` (bin "sqlx_app") due to 21 previous errors
+error: could not compile `sqlx_app` (bin "db") due to 23 previous errors

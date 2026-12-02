@@ -419,6 +419,9 @@ async fn main() {
     good_await_borrows_transaction_in_async_block().await;
     bad_unrelated_await_after_using_borrowed_transaction_in_async_block().await;
     bad_await_holds_uncaptured_transaction_in_async_block().await;
+    let mut conn = make_pgconn();
+    bad_unrelated_work_with_as_db_reader(&mut conn).await;
+    bad_lookalike_accessor(&mut conn).await;
 }
 
 async fn good_nested_typeck_owner() {
@@ -474,6 +477,19 @@ pub mod db_read {
     pub trait DbReader<'c>: sqlx::PgExecutor<'c> {}
 
     impl<'c> DbReader<'c> for &'c mut sqlx::PgConnection {}
+
+    pub trait AsDbReader {
+        fn as_db_reader(&mut self) -> impl DbReader<'_>;
+    }
+
+    impl<DB> AsDbReader for DB
+    where
+        for<'db> &'db mut DB: DbReader<'db>,
+    {
+        fn as_db_reader(&mut self) -> impl DbReader<'_> {
+            self
+        }
+    }
 }
 
 async fn good_await_borrows_transaction_in_async_block() {
@@ -504,4 +520,25 @@ async fn bad_await_holds_uncaptured_transaction_in_async_block() {
     .await;
     drop(uncaptured);
     txn.commit().await.unwrap();
+}
+
+async fn bad_unrelated_work_with_as_db_reader(db: &mut impl db_read::AsDbReader) {
+    // Only unrelated work should warn; each subsequent await uses the supplied handle.
+    unrelated_async_work("bad").await;
+    db::actually_use_txn(db.as_db_reader()).await;
+    (&mut *db).as_db_reader().execute("SELECT 1").await.unwrap();
+    let reader = db_read::AsDbReader::as_db_reader(db);
+    db::actually_use_txn(reader).await;
+    db::actually_use_txn(db.as_db_reader()).await;
+}
+
+trait Label {
+    fn as_db_reader(&self) -> &'static str { "not a reader" }
+}
+impl Label for PgConnection {}
+
+// This method shares the accessor's name but does not pass the connection to the await.
+async fn bad_lookalike_accessor(conn: &mut PgConnection) {
+    unrelated_async_work(conn.as_db_reader()).await;
+    db::actually_use_txn(conn).await;
 }

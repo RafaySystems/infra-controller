@@ -22,8 +22,7 @@ use rustc_hir::def::{DefKind, Res};
 use rustc_hir::intravisit::{self, Visitor};
 use rustc_hir::{
     Body, ClosureKind, CoroutineDesugaring, CoroutineKind, CoroutineSource, Expr, ExprKind, HirId,
-    ImplItem, ImplItemKind, Item, ItemKind, LetStmt, Node, Param, PatKind, Path, PathSegment,
-    QPath, YieldSource,
+    ImplItem, ImplItemKind, Item, ItemKind, LetStmt, Node, Param, PatKind, QPath, YieldSource,
 };
 use rustc_lint_defs::{Lint, LintPass, LintVec};
 use rustc_middle::hir::nested_filter;
@@ -116,7 +115,6 @@ pub(crate) static TXN_HELD_ACROSS_AWAIT: &Lint = &Lint {
 #[derive(Clone)]
 pub(crate) struct TxnHeldAcrossAwait {
     txn_symbol_paths: Vec<Vec<Symbol>>,
-    txn_self_methods: Vec<Symbol>,
 }
 
 impl Default for TxnHeldAcrossAwait {
@@ -143,15 +141,7 @@ impl Default for TxnHeldAcrossAwait {
                 .collect::<Vec<_>>()
         })
         .collect();
-        let txn_self_methods = vec!["deref_mut", "as_pgconn", "as_mut"]
-            .into_iter()
-            .map(|s| Symbol::intern(s))
-            .collect();
-
-        Self {
-            txn_symbol_paths,
-            txn_self_methods,
-        }
+        Self { txn_symbol_paths }
     }
 }
 
@@ -414,6 +404,9 @@ impl TxnHeldAcrossAwait {
 
     /// Check if the given DefId resolves to a sqlx::Transaction
     fn is_sqlx_transaction(&self, tcx: TyCtxt<'_>, def_id: DefId) -> bool {
+        if is_as_db_reader(tcx, def_id) {
+            return true;
+        }
         let path = tcx.def_path(def_id);
         let path_as_syms = path
             .data
@@ -534,101 +527,46 @@ impl TxnHeldAcrossAwait {
         }
     }
 
-    /// Check if the expression contained in `txn_local_span` is being passed as an argument to the expression `awaited`.
+    /// Check whether the call being awaited uses the particular transaction we're checking.
     ///
-    /// In the snippet:
+    /// In `query.execute(&mut *txn).await`, `awaited` is the call to `execute`. Its argument
+    /// refers to the `txn` binding, so the await is allowed for that transaction. If a second
+    /// transaction is also live, passing `txn` doesn't excuse holding the second one.
     ///
-    /// ```ignore
-    /// async fn db_wrapper(txn: &mut sqlx::Transaction) {
-    ///     sqlx::query("SELECT true").execute(txn).await.unwrap()
-    /// }
-    /// ```
-    ///
-    /// - `txn_local_span` would cover `txn` in db_wrapper's parameter list, since that's where the
-    ///   local is defined.
-    /// - `awaited` would cover `execute(txn)`, since it's the expression that's actually triggering an
-    ///   await.
-    ///
-    /// In this example, we would return true, since the `txn` binding is being passed as an argument to
-    /// `execute`.
-    ///
-    /// Additionally, these would all qualify as passing txn:
-    ///
-    /// - `txn.prepare("SELECT true") // txn is the receiver`
-    /// - `some_fn(&mut txn) // any level of borrows are ok`
-    /// - `some_fn(txn.deref_mut()) // deref_mut() is a special case`
+    /// The handle can be the receiver (`txn.commit().await`) or an argument, passed directly
+    /// or reborrowed (`fetch(db.as_db_reader()).await`). It needn't have the same binding name:
+    /// `txn_locals` includes nested transactions and readers borrowed into immutable locals.
+    /// Passing an unrelated value computed from the handle is different from passing the handle
+    /// itself; `send(txn.label()).await` doesn't count.
     fn is_passing_txn<'tcx>(
         &self,
-        txn_local_hir_ids: &FxHashSet<HirId>,
+        tcx: TyCtxt<'tcx>,
+        txn_locals: &FxHashSet<HirId>,
         awaited: &Expr<'tcx>,
     ) -> bool {
-        let args = match awaited.peel_borrows().kind {
-            // e.g. `db::machine::get(db)`
-            ExprKind::Call(_, args) => args,
-            // e.g. `some_future.await` where the future came from a method call
-            ExprKind::MethodCall(_, recv, args, _) => {
-                // Short-circuit: Is the transaction the receiver? txn.commit().await,
-                // txn.prepare(...).await(), etc count as passing txn (as the self param)
-                if let ExprKind::Path(qpath) = recv.kind {
-                    if let Some(Res::Local(hir_id)) = qpath_res(&qpath)
-                        && txn_local_hir_ids.contains(&hir_id)
-                    {
-                        return true;
-                    }
+        let is_passed = |expr: &Expr<'tcx>| {
+            let expr = expr.peel_borrows().peel_derefs();
+            let local = match expr.kind {
+                ExprKind::MethodCall(segment, receiver, ..)
+                    if is_reborrow(segment.ident.name)
+                        && matches!(receiver.kind, ExprKind::Path(_)) =>
+                {
+                    direct_local(receiver)
                 }
-                if local_hir_id(recv).is_some_and(|hir_id| txn_local_hir_ids.contains(&hir_id)) {
-                    return true;
-                }
-                args
-            }
-            _ => return false,
+                _ => direct_local(expr).or_else(|| reader_parent(tcx, expr)),
+            };
+            local.is_some_and(|id| txn_locals.contains(&id))
         };
 
-        args.iter().any(|arg| {
-            // Is the arg either the txn, or txn.deref_mut()? Either of these count as "doing database work".
-            let txn_param_res = match arg.peel_borrows().peel_derefs().kind {
-                // The arg is a simple resolved path, optionally with a deref (*) before it.
-                ExprKind::Path(QPath::Resolved(_, Path { res, .. })) => Some(res),
-                // The arg is an inline method call (ie. `txn.foo()` in `some_func(txn.foo()))`)
-                ExprKind::MethodCall(
-                    PathSegment {
-                        ident: method_ident,
-                        ..
-                    },
-                    receiver,
-                    ..,
-                ) => {
-                    // We only bother checking for simple "txn.foo()", nothing like
-                    // "opt_txn.map(|t| t.foo())" or anything complicated.
-                    if let ExprKind::Path(QPath::Resolved(
-                        _,
-                        Path {
-                            segments: [PathSegment { res, .. }],
-                            ..
-                        },
-                    )) = receiver.kind
-                    {
-                        // We only support calling "deref_mut" on the txn to qualify as "doing db work"
-                        if self.txn_self_methods.contains(&method_ident.name) {
-                            Some(res)
-                        } else {
-                            None
-                        }
-                    } else {
-                        None
-                    }
-                }
-                _ => None,
-            };
-
-            txn_param_res.is_some_and(|res| {
-                if let Res::Local(hir_id) = res {
-                    txn_local_hir_ids.contains(hir_id)
-                } else {
-                    false
-                }
-            })
-        })
+        match awaited.peel_borrows().kind {
+            ExprKind::Call(_, args) => args.iter().any(is_passed),
+            ExprKind::MethodCall(_, receiver, args, _) => {
+                local_hir_id(receiver).is_some_and(|id| txn_locals.contains(&id))
+                    || is_passed(receiver)
+                    || args.iter().any(is_passed)
+            }
+            _ => false,
+        }
     }
 
     fn find_mir_local<'a, 'tcx>(
@@ -701,14 +639,21 @@ impl<'tcx> Visitor<'tcx> for TxnLineageFinder<'_, 'tcx> {
 
     fn visit_local(&mut self, let_stmt: &'tcx LetStmt<'tcx>) {
         if let Some(init) = let_stmt.init
-            && let PatKind::Binding(_, child, ..) = let_stmt.pat.kind
-            && self.typeck_results.node_type_opt(child).is_some_and(|ty| {
+            && let PatKind::Binding(mode, child, _, subpattern) = let_stmt.pat.kind
+        {
+            // A mutable binding can be reassigned to another handle after its initializer.
+            if mode == hir::BindingMode::NONE
+                && subpattern.is_none()
+                && let Some(parent) = reader_parent(self.tcx, init)
+            {
+                self.lineage.children.entry(parent).or_default().push(child);
+            } else if self.typeck_results.node_type_opt(child).is_some_and(|ty| {
                 self.lint
                     .is_sqlx_transaction_ty(self.tcx, self.param_env, &ty)
-            })
-            && let Some(parent) = self.nested_transaction_parent(init)
-        {
-            self.lineage.children.entry(parent).or_default().push(child);
+            }) && let Some(parent) = self.nested_transaction_parent(init)
+            {
+                self.lineage.children.entry(parent).or_default().push(child);
+            }
         }
 
         intravisit::walk_local(self, let_stmt);
@@ -811,19 +756,80 @@ impl NestedTransactionCallFinder<'_, '_> {
     }
 }
 
+/// These are the method names the lint already treats like `&mut *txn`. Keep them in one
+/// place so receiver and argument checks agree. Don't add `as_db_reader` here: another trait
+/// can define a method with that name without lending a database reader (see [`reader_parent`]).
+fn is_reborrow(method: Symbol) -> bool {
+    matches!(method.as_str(), "deref_mut" | "as_pgconn" | "as_mut")
+}
+
+/// Check the trait's defining path, not how it was imported at the call site. The same
+/// `db::db_read::AsDbReader` must identify both a generic handle's bound and its accessor;
+/// a trait named `AsDbReader` in a different crate or module doesn't satisfy either check.
+fn is_as_db_reader(tcx: TyCtxt<'_>, id: DefId) -> bool {
+    tcx.opt_item_name(id)
+        .is_some_and(|name| name.as_str() == "AsDbReader")
+        && tcx.crate_name(id.krate).as_str() == "db"
+        && tcx
+            .def_path(id)
+            .data
+            .iter()
+            .map(|part| part.as_sym(false))
+            .eq([Symbol::intern("db_read"), Symbol::intern("AsDbReader")])
+}
+
+/// Find the local binding in expressions like `db` and `&mut *db`. Stop at a field or a
+/// method call: passing `db.label` as an argument isn't evidence that the call received `db`.
+fn direct_local(expr: &Expr<'_>) -> Option<HirId> {
+    let ExprKind::Path(ref path) = expr.peel_borrows().peel_derefs().kind else {
+        return None;
+    };
+    match qpath_res(path) {
+        Some(Res::Local(id)) => Some(id),
+        _ => None,
+    }
+}
+
+/// Return the binding that lent the reader in `db.as_db_reader()` or
+/// `AsDbReader::as_db_reader(db)`. Rust represents these as different kinds of calls, so
+/// resolve the method in each case before checking which trait defines it.
+///
+/// This lets both `fetch(db.as_db_reader())` and `let r = db.as_db_reader(); fetch(r)`
+/// count as using `db`. If a lookalike method returns a label instead, passing that label to
+/// an unrelated future must not silence the lint.
+fn reader_parent(tcx: TyCtxt<'_>, expr: &Expr<'_>) -> Option<HirId> {
+    let expr = expr.peel_borrows().peel_derefs();
+    let typeck = || tcx.typeck(expr.hir_id.owner.def_id);
+    let (method, receiver) = match expr.kind {
+        ExprKind::MethodCall(segment, receiver, [], _)
+            if segment.ident.name.as_str() == "as_db_reader" =>
+        {
+            (typeck().type_dependent_def_id(expr.hir_id)?, receiver)
+        }
+        ExprKind::Call(callee, [receiver]) => {
+            let ExprKind::Path(ref path) = callee.kind else {
+                return None;
+            };
+            (
+                typeck().qpath_res(path, callee.hir_id).opt_def_id()?,
+                receiver,
+            )
+        }
+        _ => return None,
+    };
+    if tcx.opt_item_name(method)?.as_str() != "as_db_reader"
+        || !is_as_db_reader(tcx, tcx.trait_of_assoc(method)?)
+    {
+        return None;
+    }
+    direct_local(receiver)
+}
+
 fn local_hir_id(expr: &Expr<'_>) -> Option<HirId> {
     let expr = expr.peel_borrows().peel_derefs();
     match expr.kind {
-        ExprKind::Path(ref qpath) => match qpath_res(qpath) {
-            Some(Res::Local(hir_id)) => Some(hir_id),
-            _ => None,
-        },
-        ExprKind::MethodCall(ref segment, receiver, _, _)
-            if matches!(
-                segment.ident.name.as_str(),
-                "deref_mut" | "as_pgconn" | "as_mut"
-            ) =>
-        {
+        ExprKind::Path(_) => direct_local(expr),
+        ExprKind::MethodCall(ref segment, receiver, _, _) if is_reborrow(segment.ident.name) => {
             local_hir_id(receiver)
         }
         ExprKind::Field(base, _) => local_hir_id(base),
@@ -1029,7 +1035,7 @@ impl<'tcx> DbAwaitFinder<'tcx> {
         }
 
         let accepted_locals = txn_lineage.descendants_including(txn_local_hir_id);
-        lint.is_passing_txn(&accepted_locals, await_expr)
+        lint.is_passing_txn(tcx, &accepted_locals, await_expr)
     }
 
     fn awaited_expr(&self) -> Option<&'tcx Expr<'tcx>> {
