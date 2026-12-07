@@ -17,6 +17,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/*", "crates/libnmxc/tests"]
+# Vendored dependency (see third_party/libredfish/VENDORED.md), not a workspace member.
+exclude = ["third_party/libredfish"]
 
 [workspace.package]
 edition = "2024"
@@ -27,7 +29,8 @@ repository = "https://github.com/NVIDIA/infra-controller"
 
 [workspace.dependencies]
 clap = { version = "4", features = ["derive", "env"] }
-libredfish = { git = "https://github.com/NVIDIA/libredfish.git", tag = "v0.47.5" }
+# libredfish v0.47.5 with upstream Supermicro fixes cherry-picked; see third_party/libredfish/VENDORED.md.
+libredfish = { path = "third_party/libredfish" }
 librms = { git = "https://github.com/NVIDIA/nv-rms-client.git", tag = "v0.10.0" }
 ansi-to-html = "0.2.2"
 
