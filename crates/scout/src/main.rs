@@ -389,7 +389,7 @@ async fn handle_action(
         fac::Action::Discovery(_) => {
             // Discovery prep must not scrub storage. NVMe/HDD cleanup is owned by RESET so
             // cleanup status is reported to the API and retried through the cleanup state.
-            deprovision::run_no_api(&config.tpm_path).await?;
+            deprovision::run_no_api(&config.tpm_path, config.keep_ib_link_up).await?;
             let retry = registration::DiscoveryRetry {
                 secs: config.discovery_retry_secs,
                 max: config.discovery_retries_max,

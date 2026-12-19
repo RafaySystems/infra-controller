@@ -908,11 +908,28 @@ async fn all_hdd_cleanup() -> Result<(), CarbideClientError> {
 //     Ok(())
 // }
 
+/// Build the `mlxconfig set` argument for one port's KEEP_IB_LINK_UP setting.
+fn keep_ib_link_up_setting(port: u8, keep_ib_link_up: bool) -> String {
+    format!("KEEP_IB_LINK_UP_P{port}={}", u8::from(keep_ib_link_up))
+}
+
 // Set KEEP_IB_LINK_UP on all non-DPU IB devices.
-// This ensures the port link state remains up independent of host OS,
-// making the port visible to UFM regardless of driver state.
+//
+// With `keep_ib_link_up = true` (the default), the card firmware keeps the
+// port link up independent of the host OS, so the port stays visible to UFM
+// regardless of driver state.
+//
+// With `keep_ib_link_up = false`, the setting is written as 0 so the host
+// driver owns link bring-up. Some platforms (observed on GB300 ConnectX-8)
+// cannot bring a firmware-held link to Active, and those rails stay down
+// until KEEP_IB_LINK_UP is cleared and the card firmware is reset.
+// The value is written explicitly rather than left at the firmware default,
+// so the outcome does not depend on each card's factory default.
+//
 // Sets P1 (required) and P2 (optional, for dual-port devices).
-async fn set_ib_link_up() -> Result<(), CarbideClientError> {
+async fn set_ib_link_up(keep_ib_link_up: bool) -> Result<(), CarbideClientError> {
+    let p1_setting = keep_ib_link_up_setting(1, keep_ib_link_up);
+    let p2_setting = keep_ib_link_up_setting(2, keep_ib_link_up);
     match discovery_ibs() {
         Ok(ibs) => {
             for ib in ibs {
@@ -921,21 +938,23 @@ async fn set_ib_link_up() -> Result<(), CarbideClientError> {
                     // Set P1 (required - all IB devices have P1)
                     match cmdrun::run_prog(
                         "mlxconfig",
-                        ["-y", "-d", &slot, "set", "KEEP_IB_LINK_UP_P1=1"],
+                        ["-y", "-d", &slot, "set", p1_setting.as_str()],
                     )
                     .await
                     {
                         Ok(_) => {
                             tracing::info!(
                                 device = %slot,
-                                "Set KEEP_IB_LINK_UP_P1=1 on IB device successfully",
+                                setting = %p1_setting,
+                                "Set KEEP_IB_LINK_UP_P1 on IB device successfully",
                             );
                         }
                         Err(e) => {
                             tracing::error!(
                                 device = %slot,
+                                setting = %p1_setting,
                                 error = %e,
-                                "Failed to set KEEP_IB_LINK_UP_P1=1 on IB device",
+                                "Failed to set KEEP_IB_LINK_UP_P1 on IB device",
                             );
                             //Allow to pass error to support Nvidia ConnectX7 mezz for Nvidia B300 System
                             //It has no appropriate FW and functionality.
@@ -944,20 +963,22 @@ async fn set_ib_link_up() -> Result<(), CarbideClientError> {
                     // Set P2 (optional - only dual-port devices have P2)
                     match cmdrun::run_prog(
                         "mlxconfig",
-                        ["-y", "-d", &slot, "set", "KEEP_IB_LINK_UP_P2=1"],
+                        ["-y", "-d", &slot, "set", p2_setting.as_str()],
                     )
                     .await
                     {
                         Ok(_) => {
                             tracing::info!(
                                 device = %slot,
-                                "Set KEEP_IB_LINK_UP_P2=1 on IB device successfully",
+                                setting = %p2_setting,
+                                "Set KEEP_IB_LINK_UP_P2 on IB device successfully",
                             );
                         }
                         Err(e) => {
                             // P2 may not exist on single-port devices, ignore error
                             tracing::debug!(
                                 device = %slot,
+                                setting = %p2_setting,
                                 error = %e,
                                 "KEEP_IB_LINK_UP_P2 not available on IB device (single-port)",
                             );
@@ -980,8 +1001,9 @@ async fn set_ib_link_up() -> Result<(), CarbideClientError> {
 // reuse hardware_enumeration::discovery_ibs to get all the non-DPU devices.
 // in forge case, all the non-DPU device should be VPI device or IB-only device
 // `reset` will set the link_type to IB for all the devices.
-// It calls set_ib_link_up() to set KEEP_IB_LINK_UP for P1/P2 which is now default state.
-async fn reset_ib_devices() -> Result<(), CarbideClientError> {
+// It then calls set_ib_link_up() to write KEEP_IB_LINK_UP for P1/P2. `reset`
+// returns the setting to the firmware default, so it is written on every run.
+async fn reset_ib_devices(keep_ib_link_up: bool) -> Result<(), CarbideClientError> {
     match discovery_ibs() {
         Ok(ibs) => {
             for ib in ibs {
@@ -1012,10 +1034,13 @@ async fn reset_ib_devices() -> Result<(), CarbideClientError> {
         }
     }
 
-    set_ib_link_up().await
+    set_ib_link_up(keep_ib_link_up).await
 }
 
-async fn do_cleanup(machine_id: &MachineId) -> CarbideClientResult<rpc::MachineCleanupInfo> {
+async fn do_cleanup(
+    machine_id: &MachineId,
+    keep_ib_link_up: bool,
+) -> CarbideClientResult<rpc::MachineCleanupInfo> {
     let mut cleanup_result = rpc::MachineCleanupInfo {
         machine_id: Some(*machine_id),
         nvme: None,
@@ -1112,7 +1137,7 @@ async fn do_cleanup(machine_id: &MachineId) -> CarbideClientResult<rpc::MachineC
     //     }
     // }
 
-    match reset_ib_devices().await {
+    match reset_ib_devices(keep_ib_link_up).await {
         Ok(_) => {
             cleanup_result.ib = Some(rpc::machine_cleanup_info::CleanupStepResult {
                 result: rpc::machine_cleanup_info::CleanupResult::Ok as _,
@@ -1140,14 +1165,14 @@ pub(crate) async fn run(config: &Options, machine_id: &MachineId) -> CarbideClie
         return Ok(());
     }
     tracing::info!("Machine cleanup starting, we are running on a host.");
-    let info = do_cleanup(machine_id).await?;
+    let info = do_cleanup(machine_id, config.keep_ib_link_up).await?;
     let mut client = create_forge_client(config).await?;
     let request = tonic::Request::new(info);
     client.cleanup_machine_completed(request).await?;
     Ok(())
 }
 
-pub async fn run_no_api(tpm_path: &str) -> Result<(), CarbideClientError> {
+pub async fn run_no_api(tpm_path: &str, keep_ib_link_up: bool) -> Result<(), CarbideClientError> {
     if !platform::is_host() {
         tracing::info!("No cleanup needed on DPU.");
         return Ok(());
@@ -1159,14 +1184,45 @@ pub async fn run_no_api(tpm_path: &str) -> Result<(), CarbideClientError> {
     tracing::info!("Skipping NVMe and HDD/SAS cleanup in no-api path; RESET owns storage cleanup.");
 
     // P1 errors are propagated (fail startup), P2 errors are handled internally in reset_ib_devices()
-    reset_ib_devices().await?;
+    reset_ib_devices(keep_ib_link_up).await?;
     tracing::debug!("IB devices reset OK");
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use carbide_test_support::{Check, check_values};
+
     use super::*;
+
+    #[test]
+    fn keep_ib_link_up_setting_writes_requested_value_per_port() {
+        check_values(
+            [
+                Check {
+                    scenario: "default keeps P1 link up",
+                    input: (1, true),
+                    expect: "KEEP_IB_LINK_UP_P1=1".to_string(),
+                },
+                Check {
+                    scenario: "default keeps P2 link up",
+                    input: (2, true),
+                    expect: "KEEP_IB_LINK_UP_P2=1".to_string(),
+                },
+                Check {
+                    scenario: "opt-out clears P1",
+                    input: (1, false),
+                    expect: "KEEP_IB_LINK_UP_P1=0".to_string(),
+                },
+                Check {
+                    scenario: "opt-out clears P2",
+                    input: (2, false),
+                    expect: "KEEP_IB_LINK_UP_P2=0".to_string(),
+                },
+            ],
+            |(port, keep_ib_link_up)| keep_ib_link_up_setting(port, keep_ib_link_up),
+        );
+    }
 
     #[test]
     fn test_parse_namespace_params_512b_first() {
