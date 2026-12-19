@@ -112,6 +112,18 @@ pub(crate) struct Options {
 
     #[clap(
         long,
+        env = "FORGE_SCOUT_KEEP_IB_LINK_UP",
+        default_value_t = true,
+        action = clap::ArgAction::Set,
+        help = "Value scout writes to KEEP_IB_LINK_UP_P1/P2 on non-DPU InfiniBand devices \
+                after `mlxconfig reset`, during discovery and cleanup. `true` keeps the \
+                link up without a host driver so UFM can see the port; `false` writes 0 \
+                so the host driver owns link bring-up. Accepts true or false."
+    )]
+    pub keep_ib_link_up: bool,
+
+    #[clap(
+        long,
         help = "HTTP listen address for the metrics/health endpoint (e.g. 127.0.0.1:9091). \
                 When omitted the endpoint is not served and no metrics are collected."
     )]
